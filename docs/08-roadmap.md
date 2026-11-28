@@ -1,0 +1,36 @@
+# Roadmap dan review per fase
+
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 menunggu persetujuan review.
+
+| Fase | Cakupan | Syarat siap ditinjau |
+| --- | --- | --- |
+| **0. Dokumentasi** | PRD, requirements, alur status dan ERD Mermaid, peran, arsitektur, halaman, roadmap, keputusan, dan panduan kerja `AGENTS.md`. | Setiap requirement memiliki ID dan kriteria selesai. Tautan dan diagram dapat diperiksa. Ketidakjelasan ditulis sebagai pertanyaan terbuka. |
+| **1. Skema database** | Migration, model dan relasi, factory, serta seeder Ticket Type, status, dan role awal. | Migrasi berjalan pada database pengujian. Seeder membentuk konfigurasi yang disepakati, dan relasi model serta factory dapat digunakan dalam tes. Tinjau skema dan daftar pertanyaan di [Database](04-database.md). |
+| **2. Core tiket** | CRUD tiket, Tiket Saya, komentar, lampiran, status per Ticket Type, assignment, tautan parent/child, serta halaman Inertia dan React. | `TKT-01` sampai `TKT-09` lulus sesuai izin yang disepakati, termasuk transisi ditolak, lampiran tidak valid, catatan internal, dan navigasi tabel tiket dengan `UI-01`. |
+| **3. Modul aset** | Kategori, lokasi berjenjang, CRUD aset, foto, daftar, detail, dan riwayat. | Kelola data aset dan lihat riwayat sesuai izin. Penuhi `AST-01`, `AST-02`, dan bagian tabel aset pada `UI-01`. |
+| **4. Tautan tiket-aset dan Sarana** | Pivot `ticket_assets`, tiket terkait pada detail, dan perubahan status otomatis saat perbaikan. | `AST-03` dan `AST-04` lulus dengan pengujian Pest untuk transisi serta pencatatan riwayat beserta aktor dan referensi tiket. |
+| **5. Approval linear dan Purchase** | Langkah approval, item, perhitungan total, penyelesaian Purchase, dan konversi aset. | `APR-01`, `APR-02`, `PUR-01`, dan `PUR-02` lulus. Uji urutan, penolakan, akses approver aktif, dan status yang membolehkan konversi. |
+| **6. Peran, notifikasi, SLA, dan audit** | Lengkapi Policies dan pengujian akses, kanal notifikasi, target dan scheduler SLA, serta audit dan timeline. | `ACC-01` sampai `ACC-03`, `SLA-01`, `SLA-02`, `NTF-01`, dan `AUD-01` lulus. Gunakan data uji lintas pemilik, tim, dan peran untuk membuktikan batas akses. |
+| **7. Dashboard, laporan, dan QR aset** | Grafik dan agregat, filter dan CSV, QR cetak dan scan kamera, serta pelaporan Sarana dari detail aset. | `RPT-01`, `RPT-02`, dan `AST-05` lulus. Verifikasi agregasi serta CSV dengan filter dan uji scan kamera lewat HTTPS pada ponsel. |
+
+`UI-02` berlaku pada halaman sejak fase pertama yang memperkenalkannya. `UI-03` diverifikasi saat combobox, notifikasi, atau lookup QR diperkenalkan. Autentikasi dan pembatasan akses yang relevan sudah berlaku saat halaman dan aksi ditambahkan. Fase 6 melengkapi cakupan dan pengujiannya.
+
+## Memelihara dokumentasi
+
+- Gunakan `docs/` sebagai sumber kebenaran untuk perilaku yang disepakati. Perbarui dokumen yang terdampak dan roadmap setiap kali ada keputusan atau perubahan desain.
+- Catat keputusan yang sudah disepakati di [Keputusan](decisions.md), lalu perbarui pertanyaan, diagram, dan kriteria terkait agar selaras.
+- Tautkan hasil review dan kondisi lulus ke ID di [Requirements](02-requirements.md). Catat asumsi di akhir setiap fase.
+
+## Asumsi dokumentasi fase 0
+
+PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requirements.md` agar sesuai dengan daftar dokumen. Diagram status memakai contoh dari brief. Bentuk skema dan detail aturan bisnis masih menunggu review.
+
+## Pertanyaan terbuka
+
+Pertanyaan berikut perlu dibahas sebelum menetapkan skema dan data awal fase 1.
+
+- Apa struktur tim, keanggotaan, divisi, atasan, dan supervisor yang perlu direpresentasikan pada skema awal?
+- Apa konfigurasi awal untuk tim default, field wajib, status, transisi, dan role yang akan dimasukkan ke seeder?
+- Apa format kode per Ticket Type dan kode aset, aturan penautan parent/child, serta aturan retensi relasi?
+
+Rujukan awal untuk review ada di [PRD](01-overview.md), [Database](04-database.md), dan [Peran dan izin](05-roles-permissions.md).

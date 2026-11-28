@@ -1,0 +1,20 @@
+# Keputusan desain
+
+Daftar ini mencatat keputusan dari brief dan alasan yang mendasarinya. Tambahkan hasil review pengguna ketika keputusan baru diambil atau keputusan lama berubah. Perbarui dokumen terkait dan [Roadmap](08-roadmap.md) bersamaan dengan perubahan.
+
+| ID | Keputusan | Alasan |
+| --- | --- | --- |
+| `D-01` | Gunakan satu core tiket dengan konfigurasi Ticket Type untuk field, status dan transisi, tim default, serta urutan approval. | Ketiga jenis berbagi pelacakan tiket, percakapan, dan assignment. Konfigurasi membedakan prosesnya. |
+| `D-02` | Gunakan autentikasi starter kit, `users.role`, dan Laravel Policies untuk akses karyawan. | Cakupan awal terdiri dari empat peran dan relasi pemilik, tim, serta approver aktif. |
+| `D-03` | Gunakan Laravel dan Inertia untuk routing dan data halaman. TanStack Table membaca hasil server dan TanStack Query dibatasi ke combobox, lookup QR, serta polling notifikasi. | Filter, urutan, paginasi, dan cakupan akses tetap ditentukan server. Lookup asinkron memiliki kebutuhan terpisah dari data halaman. |
+| `D-04` | Gunakan approval linear dengan approver pertama dari relasi atasan atau kepala divisi requester. Penolakan wajib disertai catatan. | Keputusan dan urutan dapat ditelusuri pada tiap langkah. |
+| `D-05` | Kelola aset dalam modul inventaris yang ditautkan ke tiket. Rekam dampak perbaikan di riwayat aset dan perubahan umum di audit. | Status, kondisi aset, dan kaitannya dengan pekerjaan atau pembelian dapat dilacak. |
+| `D-06` | Tidak menambah dependensi tanpa persetujuan. | Pertahankan stack starter kit dan gunakan komponen yang sudah tersedia ketika mencukupi. Ajukan alasan dan minta persetujuan sebelum memasang package di luar daftar pada brief. Penambahan lain mengikuti aturan persetujuan dependensi di proyek. |
+| `D-07` | Gunakan dokumentasi sebagai sumber kebenaran dan review di akhir tiap fase. | Perubahan kebutuhan, keputusan, dan hasil verifikasi tetap terhubung sepanjang pengerjaan. |
+
+## Pertanyaan terbuka
+
+- Bagaimana kepemilikan tiket sendiri berinteraksi dengan peran tambahan dan keanggotaan tim? [Peran dan izin](05-roles-permissions.md#pertanyaan-terbuka)
+- Apa konfigurasi status awal, transisi lengkap, dan aturan pemilihan approver yang disepakati? [Alur kerja](03-workflows.md#pertanyaan-terbuka)
+- Bagaimana pemetaan konversi item ke aset dan rumus SLA akan disimpan? [Database](04-database.md#pertanyaan-terbuka)
+- Apakah pembentukan props memakai API Resources atau `spatie/laravel-data`? [Arsitektur](06-architecture.md#pertanyaan-terbuka)
