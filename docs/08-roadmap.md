@@ -23,6 +23,8 @@ Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, ke
 
 ## Asumsi dokumentasi fase 0
 
+[Design system Bento](../DESIGN.md) mencatat acuan visual di [FigCraft](helpdesk.figcraft). Review prototipe mencakup navigasi tetap saat ponsel digulir, rel ikon desktop dan tablet, serta alur masuk dan pemulihan kata sandi. Hasil review ini menjadi acuan saat mengimplementasikan halaman.
+
 PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requirements.md` agar sesuai dengan daftar dokumen. Diagram status memakai contoh dari brief. Bentuk skema dan detail aturan bisnis masih menunggu review.
 
 

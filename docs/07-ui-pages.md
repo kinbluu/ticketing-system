@@ -2,6 +2,8 @@
 
 ## Pola tampilan
 
+[Design system Bento](../DESIGN.md) mendefinisikan token, komponen, shell responsif, dan tampilan autentikasi. Presentasi di [FigCraft](helpdesk.figcraft) dimulai dari layar login.
+
 Gunakan layout aplikasi starter kit dengan sidebar kiri, breadcrumb, dan komponen shadcn yang sudah tersedia. Buat tabel yang padat dan mudah dipindai. Badge status, prioritas, dan SLA memakai label teks dan warna. Halaman detail tiket memakai dua kolom pada layar lebar. Percakapan dan timeline berada di kiri. Metadata, approval, dan aset terkait berada di kanan. Pada layar kecil, susun bagian secara vertikal dan pertahankan hierarki yang sama. [Layout sidebar](../resources/js/layouts/app/app-sidebar-layout.tsx)
 
 [Desain Helpdesk](helpdesk.figcraft) menjadi acuan untuk autentikasi, Ringkasan, dan pengaturan akun. Sidebar mengambang di desktop dan dibuka lewat tombol navigasi di ponsel. Panel memiliki permukaan terang dan gelap, formulir memakai kontrol yang sama di kedua tema, dan konfirmasi hapus akun tampil dari bawah pada ponsel.
