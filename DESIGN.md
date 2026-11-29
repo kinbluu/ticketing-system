@@ -54,9 +54,9 @@ Gunakan `Canvas` untuk latar, `Surface` untuk kartu, `Glass` untuk navigasi, dan
 
 ## Tipografi dan bentuk
 
-- **Plus Jakarta Sans** untuk antarmuka. Gunakan 32 px untuk judul layar utama, 24 px untuk judul bagian, 14–16 px untuk judul kartu dan isi, 12 px untuk kontrol, serta 10–11 px untuk metadata ringkas. KPI utama memakai 36 px dan bobot 800.
+- **Plus Jakarta Sans** untuk antarmuka. Gunakan 32 px untuk judul layar, 24 px untuk judul bagian dan judul konten, 18 px untuk judul halaman, 16 px untuk judul panel dan isi formulir, 14 px untuk judul kartu dan label formulir, 13 px untuk kontrol, 12 px untuk keterangan data, serta 10 px untuk label kecil. KPI utama memakai 36 px bobot 500.
 - **JetBrains Mono** untuk kode tiket, kode aset, waktu, dan pintasan. Gunakan ikon Lucide dan beri nama aksesibel pada tombol ikon.
-- Skala jarak **4, 8, 12, 16, 20, 24, 32, dan 48 px**. Radius **24 px** untuk kartu, **16 px** untuk input, **12 px** untuk kontrol ringkas, dan **9999 px** untuk pil. Target sentuh utama **44 px** dan ring fokus keyboard **2 px**.
+- Skala jarak **4, 8, 12, 16, 20, 24, 32, dan 48 px**. Radius **8 px** untuk kontrol dan input, **16 px** untuk panel, **24 px** untuk kontainer besar dan overlay, serta **9999 px** untuk pil. Logo memakai **9 px** (khas). Target sentuh utama **44 px** dan ring fokus keyboard **2 px**.
 - Gunakan bayangan lembut dan batas tipis. Panduan gerakan memakai **250 ms** untuk respons kartu dan **300 ms** untuk transisi shell atau tema, dengan `cubic-bezier(0.22, 1, 0.36, 1)`. Hormati preferensi pengurangan gerak.
 
 ## Shell responsif
