@@ -34,6 +34,11 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Build, pemeriksaan TypeScript dan lint file yang berubah, serta tes fitur autentikasi, pengaturan, dan dashboard lulus. Chromium diuji pada lebar 320, 402, dan 1.440 px, termasuk login, permintaan reset, navigasi ponsel, dialog hapus akun, dan tema yang bertahan setelah muat ulang.
 - Tampilan tiket, approval, inventaris, laporan, notifikasi, dan administrasi mengikuti fase modul masing-masing. Integrasi data Ringkasan mengikuti fase 7. Perubahan visual ini siap ditinjau pengguna.
 
+## Review prototipe dashboard per peran
+
+- [FigCraft](helpdesk.figcraft) menambahkan ringkasan Staf/Agent, Approver, dan Requester. Keenam titik masuk Present mencakup desktop dan ponsel dengan tema terang dan gelap.
+- Render kedua tema dan tujuan tautan prototipe diperiksa. Akun, tiket, dan angka pada layar adalah data contoh untuk review [cakupan peran](05-roles-permissions.md) dan [isi dashboard](07-ui-pages.md#ringkasan-per-peran-di-figcraft). Implementasi dashboard dan izin laporan mengikuti fase terkait.
+
 ## Pertanyaan terbuka
 
 Pertanyaan berikut perlu dibahas sebelum menetapkan skema dan data awal fase 1.

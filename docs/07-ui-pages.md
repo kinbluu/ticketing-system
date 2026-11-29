@@ -8,7 +8,21 @@ Gunakan layout aplikasi starter kit dengan sidebar kiri, breadcrumb, dan kompone
 
 [Desain Helpdesk](helpdesk.figcraft) menjadi acuan untuk autentikasi, Ringkasan, dan pengaturan akun. Sidebar mengambang di desktop dan dibuka lewat tombol navigasi di ponsel. Panel memiliki permukaan terang dan gelap, formulir memakai kontrol yang sama di kedua tema, dan konfirmasi hapus akun tampil dari bawah pada ponsel.
 
-Ringkasan menampilkan keadaan kosong untuk SLA, antrean, dan aktivitas sampai sumber data terkait tersedia. Formulir memakai tindakan yang tersedia di aplikasi. Layar konfirmasi reset mengarahkan pengguna ke tautan di email kantor.
+Ringkasan pada aplikasi menampilkan keadaan kosong untuk SLA, antrean, dan aktivitas sampai sumber data terkait tersedia. Formulir memakai tindakan yang tersedia di aplikasi. Layar konfirmasi reset mengarahkan pengguna ke tautan di email kantor.
+
+### Ringkasan per peran di FigCraft
+
+Shell, kartu, baris tiket, dan tombol **Buat tiket** mengikuti layer dari dashboard Bento yang sudah ada. Tombol utama Agent dan Approver serta badge status standar di tabel menggunakan instance dari panel **Komponen alur**.
+
+| Peran | Isi pada prototipe | Tindakan utama |
+| --- | --- | --- |
+| Staf/Agent | Antrean tim menurut tenggat SLA, tiket yang ditugaskan kepada agent, dan tiket tim tanpa penugasan. | Buka ringkasan tiket yang sudah lewat tenggat. |
+| Approver | Pengajuan dengan langkah aktif yang ditugaskan, nilai pengajuan, dan posisi langkah dalam urutan persetujuan. | Tinjau pengajuan aktif sebelum membuka detail persetujuan. |
+| Requester | Status tiket sendiri, tiket terbaru, dan pembaruan publik. | Buat tiket. |
+
+Di **Present** pada halaman **Flow · Helpdesk Internal**, pilih `Desktop · Dashboard …` atau `Ponsel · Dashboard …` lalu gunakan pengalih tema. Angka, akun, dan tiket pada layar memakai data contoh. Dashboard yang sudah ada menjadi acuan visual untuk ringkasan lintas tim Admin. Akses laporan dan ekspor CSV tetap menjadi pertanyaan review pada [Peran dan izin](05-roles-permissions.md).
+
+### Halaman dan area
 
 | Halaman atau area | Isi dan tindakan |
 | --- | --- |

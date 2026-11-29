@@ -18,6 +18,8 @@ Daftar ini mencatat keputusan dari brief dan alasan yang mendasarinya. Tambahkan
 - Gunakan palet biru-ungu dan tata letak dari [desain Helpdesk](helpdesk.figcraft) pada halaman yang sudah memiliki rute. Tombol utama memakai warna aksen dari desain. Tindakan sekunder, fokus keyboard, dan permukaan gelap mengikuti pola tactile-design. Angka, grafik, dan tindakan yang memerlukan modul lanjutan mengikuti jadwal modul di roadmap.
 | `D-08` | Gunakan [Design system Bento](../DESIGN.md) dan mulai prototipe dari login. | Staf langsung mencapai formulir akun kantor. Shell responsif memberi ruang untuk antrean dan tenggat SLA. |
 
+- Untuk prototipe dashboard per peran, Agent melihat antrean tim, Approver melihat langkah aktif yang ditugaskan, dan Requester melihat tiket sendiri. Ringkasan yang sudah ada menjadi acuan visual Admin. Cakupan ini adalah usulan desain untuk review. [Ringkasan per peran](07-ui-pages.md#ringkasan-per-peran-di-figcraft)
+
 ## Pertanyaan terbuka
 
 - Bagaimana kepemilikan tiket sendiri berinteraksi dengan peran tambahan dan keanggotaan tim? [Peran dan izin](05-roles-permissions.md#pertanyaan-terbuka)
