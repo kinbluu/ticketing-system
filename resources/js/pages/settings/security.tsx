@@ -1,11 +1,11 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { edit as editProfile } from '@/routes/profile';
 import { edit } from '@/routes/security';
 
 // oxfmt-ignore
@@ -19,16 +19,10 @@ export default function Security(props: Props) {
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title="Keamanan" />
 
-            <h1 className="sr-only">Security settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
-                />
+            <section className="grid w-full max-w-[760px] gap-6 rounded-3xl p-5 helpdesk-surface md:p-6">
+                <h2 className="text-base leading-6">Ubah kata sandi</h2>
 
                 <Form
                     {...SecurityController.update.form()}
@@ -50,37 +44,43 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
+                    className="grid gap-5"
                 >
                     {({ errors, processing }) => (
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Current password
+                                    Kata sandi saat ini
                                 </Label>
 
                                 <PasswordInput
                                     id="current_password"
                                     ref={currentPasswordInput}
                                     name="current_password"
-                                    className="mt-1 block w-full"
+                                    aria-invalid={Boolean(
+                                        errors.current_password,
+                                    )}
+                                    className="w-full"
                                     autoComplete="current-password"
-                                    placeholder="Current password"
+                                    placeholder="Kata sandi saat ini"
                                 />
 
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
+                                <Label htmlFor="password">
+                                    Kata sandi baru
+                                </Label>
 
                                 <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
-                                    className="mt-1 block w-full"
+                                    aria-invalid={Boolean(errors.password)}
+                                    className="w-full"
                                     autoComplete="new-password"
-                                    placeholder="New password"
+                                    placeholder="Kata sandi baru"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -89,15 +89,18 @@ export default function Security(props: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    Konfirmasi kata sandi
                                 </Label>
 
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
-                                    className="mt-1 block w-full"
+                                    aria-invalid={Boolean(
+                                        errors.password_confirmation,
+                                    )}
+                                    className="w-full"
                                     autoComplete="new-password"
-                                    placeholder="Confirm password"
+                                    placeholder="Konfirmasi kata sandi"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -108,24 +111,28 @@ export default function Security(props: Props) {
 
                             <div className="flex items-center gap-4">
                                 <Button
+                                    className="w-full md:w-auto"
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >
-                                    Save
+                                    {processing
+                                        ? 'Menyimpan…'
+                                        : 'Perbarui kata sandi'}
                                 </Button>
                             </div>
                         </>
                     )}
                 </Form>
-            </div>
+            </section>
         </>
     );
 }
 
 Security.layout = {
     breadcrumbs: [
+        { title: 'Akun & pengaturan', href: editProfile() },
         {
-            title: 'Security settings',
+            title: 'Keamanan',
             href: edit(),
         },
     ],

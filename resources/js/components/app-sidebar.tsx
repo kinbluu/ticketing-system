@@ -1,9 +1,7 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { LayoutGrid, LogOut, SlidersHorizontal, UserRound } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
@@ -12,53 +10,90 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { dashboard, logout } from '@/routes';
+import { edit } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
+    { title: 'Ringkasan', href: dashboard(), icon: LayoutGrid },
+    { title: 'Pengaturan', href: edit(), icon: SlidersHorizontal },
 ];
 
 export function AppSidebar() {
+    const cleanup = useMobileNavigation();
+    const { setOpenMobile } = useSidebar();
+    const isSettings = usePage().component.startsWith('settings/');
+    const closeMobileNavigation = () => setOpenMobile(false);
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
-                <SidebarMenu>
+        <Sidebar
+            collapsible="icon"
+            variant="floating"
+            className="md:py-4 md:pl-4 xl:py-6 xl:pl-6 [&_[data-sidebar=sidebar]]:rounded-3xl [&_[data-sidebar=sidebar]]:border-0 [&_[data-sidebar=sidebar]]:helpdesk-surface"
+        >
+            <SidebarHeader className="pb-2">
+                <SidebarMenu className="border-b border-sidebar-border pb-2">
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                        <SidebarMenuButton
+                            size="lg"
+                            asChild
+                            tooltip="Helpdesk Internal"
+                        >
+                            <Link
+                                href={dashboard()}
+                                onClick={closeMobileNavigation}
+                            >
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain
+                    items={mainNavItems}
+                    currentSection={isSettings ? 'Pengaturan' : undefined}
+                />
             </SidebarContent>
-
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
+                <SidebarMenu className="border-t border-sidebar-border pt-2">
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            tooltip="Profil akun"
+                            className="min-h-11 md:min-h-9"
+                        >
+                            <Link href={edit()} onClick={closeMobileNavigation}>
+                                <UserRound />
+                                <span>Profil akun</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            tooltip="Keluar"
+                            className="min-h-11 md:min-h-9"
+                        >
+                            <Link
+                                href={logout()}
+                                as="button"
+                                onClick={() => {
+                                    closeMobileNavigation();
+                                    cleanup();
+                                    router.flushAll();
+                                }}
+                                data-test="logout-button"
+                            >
+                                <LogOut />
+                                <span>Keluar</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
             </SidebarFooter>
         </Sidebar>
     );

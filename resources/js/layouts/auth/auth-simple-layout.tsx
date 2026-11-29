@@ -1,6 +1,8 @@
-import { Link } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
-import { home } from '@/routes';
+import { usePage } from '@inertiajs/react';
+import { Moon, Sun } from 'lucide-react';
+import HelpdeskMark from '@/components/helpdesk-mark';
+import { Button } from '@/components/ui/button';
+import { useAppearance } from '@/hooks/use-appearance';
 import type { AuthLayoutProps } from '@/types';
 
 export default function AuthSimpleLayout({
@@ -8,31 +10,41 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
-    return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
-            <div className="w-full max-w-sm">
-                <div className="flex flex-col gap-8">
-                    <div className="flex flex-col items-center gap-4">
-                        <Link
-                            href={home()}
-                            className="flex flex-col items-center gap-2 font-medium"
-                        >
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                            </div>
-                            <span className="sr-only">{title}</span>
-                        </Link>
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const { component, props } = usePage();
+    const resetLinkSent =
+        component === 'auth/forgot-password' && Boolean(props.status);
+    const isDark = resolvedAppearance === 'dark';
 
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
-                                {description}
-                            </p>
-                        </div>
+    return (
+        <main className="relative flex min-h-svh flex-col items-center justify-center bg-background px-5 py-20">
+            <Button
+                variant="secondary"
+                size="icon"
+                className="absolute top-5 right-5 size-11 rounded-full helpdesk-surface md:size-9"
+                aria-label={
+                    isDark ? 'Gunakan tema terang' : 'Gunakan tema gelap'
+                }
+                onClick={() => updateAppearance(isDark ? 'light' : 'dark')}
+            >
+                {isDark ? <Sun /> : <Moon />}
+            </Button>
+            <section className="grid w-full max-w-[400px] gap-8 rounded-3xl p-6 helpdesk-surface md:p-9">
+                <header className="grid justify-items-center gap-3 text-center">
+                    <HelpdeskMark className="size-10 rounded-[14px] text-xl" />
+                    <div className="grid gap-1">
+                        <h1 className="text-xl leading-7 tracking-tight">
+                            {resetLinkSent ? 'Periksa email kantor' : title}
+                        </h1>
+                        <p className="text-[15px] leading-5 text-muted-foreground md:text-[13px]">
+                            {resetLinkSent
+                                ? 'Buka tautan di email untuk mengatur kata sandi baru.'
+                                : description}
+                        </p>
                     </div>
-                    {children}
-                </div>
-            </div>
-        </div>
+                </header>
+                {children}
+            </section>
+        </main>
     );
 }

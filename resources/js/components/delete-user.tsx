@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
+import { X } from 'lucide-react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -20,38 +20,48 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Delete account"
-                description="Delete your account and all of its resources"
-            />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
-                    </p>
-                </div>
-
+        <section className="grid gap-2 rounded-3xl bg-rose-100 p-5 md:p-6 dark:bg-rose-950">
+            <h2 className="text-base leading-6">Hapus akun</h2>
+            <p className="text-[15px] leading-5 text-muted-foreground md:text-[13px]">
+                Hapus akun dan data profil yang terkait secara permanen.
+            </p>
+            <div>
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button
-                            variant="destructive"
+                            variant="secondary"
+                            className="mt-1 w-full text-destructive-foreground helpdesk-surface md:w-auto"
                             data-test="delete-user-button"
                         >
-                            Delete account
+                            Hapus akun
                         </Button>
                     </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            Are you sure you want to delete your account?
-                        </DialogTitle>
+                    <DialogContent
+                        showCloseButton={false}
+                        overlayClassName="bg-black/30 backdrop-blur-[2px] motion-reduce:animate-none dark:bg-black/90"
+                        className="max-h-[90svh] overflow-y-auto rounded-2xl border-0 helpdesk-surface motion-reduce:animate-none max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pt-12"
+                        onOpenAutoFocus={(event) => {
+                            event.preventDefault();
+                            passwordInput.current?.focus();
+                        }}
+                    >
+                        <DialogClose asChild>
+                            <button
+                                type="button"
+                                aria-label="Tutup"
+                                className="absolute top-0 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-lg text-muted-foreground md:top-2 md:right-2 md:left-auto md:translate-x-0"
+                            >
+                                <span className="h-[5px] w-9 rounded-full helpdesk-surface md:hidden" />
+                                <X
+                                    aria-hidden="true"
+                                    className="hidden size-4 md:block"
+                                />
+                            </button>
+                        </DialogClose>
+                        <DialogTitle>Hapus akun Anda?</DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                            Akun dan data profil akan dihapus permanen. Masukkan
+                            kata sandi untuk mengonfirmasi.
                         </DialogDescription>
 
                         <Form
@@ -70,21 +80,24 @@ export default function DeleteUser() {
                                             htmlFor="password"
                                             className="sr-only"
                                         >
-                                            Password
+                                            Kata sandi
                                         </Label>
 
                                         <PasswordInput
                                             id="password"
                                             name="password"
+                                            aria-invalid={Boolean(
+                                                errors.password,
+                                            )}
                                             ref={passwordInput}
-                                            placeholder="Password"
+                                            placeholder="Kata sandi"
                                             autoComplete="current-password"
                                         />
 
                                         <InputError message={errors.password} />
                                     </div>
 
-                                    <DialogFooter className="gap-2">
+                                    <DialogFooter className="gap-2 max-md:flex-col-reverse">
                                         <DialogClose asChild>
                                             <Button
                                                 variant="secondary"
@@ -92,7 +105,7 @@ export default function DeleteUser() {
                                                     resetAndClearErrors()
                                                 }
                                             >
-                                                Cancel
+                                                Batal
                                             </Button>
                                         </DialogClose>
 
@@ -105,7 +118,9 @@ export default function DeleteUser() {
                                                 type="submit"
                                                 data-test="confirm-delete-user-button"
                                             >
-                                                Delete account
+                                                {processing
+                                                    ? 'Menghapus…'
+                                                    : 'Hapus akun'}
                                             </button>
                                         </Button>
                                     </DialogFooter>
@@ -115,6 +130,6 @@ export default function DeleteUser() {
                     </DialogContent>
                 </Dialog>
             </div>
-        </div>
+        </section>
     );
 }

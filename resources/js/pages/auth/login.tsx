@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -18,7 +19,7 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk" />
 
             <Form
                 {...store.form()}
@@ -27,64 +28,65 @@ export default function Login({ status, canResetPassword }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">Email</Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     name="email"
+                                    aria-invalid={Boolean(errors.email)}
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder="nama@perusahaan.example"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password">Kata sandi</Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
+                                            className="ml-auto inline-flex min-h-11 items-center text-sm md:min-h-0"
                                         >
-                                            Forgot your password?
+                                            Lupa sandi?
                                         </TextLink>
                                     )}
                                 </div>
                                 <PasswordInput
                                     id="password"
                                     name="password"
+                                    aria-invalid={Boolean(errors.password)}
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder="Kata sandi"
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
+                            <Label
+                                htmlFor="remember"
+                                className="flex min-h-11 w-fit cursor-pointer gap-3 md:min-h-6"
+                            >
+                                <Checkbox id="remember" name="remember" />
+                                Ingat saya
+                            </Label>
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
+                                className="w-full"
                                 disabled={processing}
                                 data-test="login-button"
                             >
-                                {processing && <Spinner />}
-                                Log in
+                                {processing ? (
+                                    <Spinner />
+                                ) : (
+                                    <ArrowRight className="order-last" />
+                                )}
+                                {processing ? 'Sedang masuk…' : 'Masuk'}
                             </Button>
                         </div>
                     </>
@@ -92,7 +94,10 @@ export default function Login({ status, canResetPassword }: Props) {
             </Form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div
+                    role="status"
+                    className="rounded-lg bg-accent p-3 text-center text-sm text-accent-foreground"
+                >
                     {status}
                 </div>
             )}
@@ -101,6 +106,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Masuk ke Helpdesk',
+    description: 'Lanjutkan ke ruang kerja Helpdesk Anda.',
 };

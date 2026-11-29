@@ -1,7 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,37 +17,32 @@ export default function Profile() {
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title="Profil" />
 
-            <h1 className="sr-only">Profile settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
-                />
+            <section className="grid w-full max-w-[760px] gap-6 rounded-3xl p-5 helpdesk-surface md:p-6">
+                <h2 className="text-base leading-6">Informasi profil</h2>
 
                 <Form
                     {...ProfileController.update.form()}
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
+                    className="grid gap-5"
                 >
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">Nama lengkap</Label>
 
                                 <Input
                                     id="name"
-                                    className="mt-1 block w-full"
+                                    className="w-full"
                                     defaultValue={auth.user.name}
                                     name="name"
+                                    aria-invalid={Boolean(errors.name)}
                                     required
                                     autoComplete="name"
-                                    placeholder="Full name"
+                                    placeholder="Nama lengkap"
                                 />
 
                                 <InputError
@@ -58,17 +52,18 @@ export default function Profile() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">Email kantor</Label>
 
                                 <Input
                                     id="email"
                                     type="email"
-                                    className="mt-1 block w-full"
+                                    className="w-full"
                                     defaultValue={auth.user.email}
                                     name="email"
+                                    aria-invalid={Boolean(errors.email)}
                                     required
                                     autoComplete="username"
-                                    placeholder="Email address"
+                                    placeholder="Email kantor"
                                 />
 
                                 <InputError
@@ -79,16 +74,19 @@ export default function Profile() {
 
                             <div className="flex items-center gap-4">
                                 <Button
+                                    className="w-full md:w-auto"
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    Save
+                                    {processing
+                                        ? 'Menyimpan…'
+                                        : 'Simpan perubahan'}
                                 </Button>
                             </div>
                         </>
                     )}
                 </Form>
-            </div>
+            </section>
 
             <DeleteUser />
         </>
@@ -97,8 +95,9 @@ export default function Profile() {
 
 Profile.layout = {
     breadcrumbs: [
+        { title: 'Akun & pengaturan', href: edit() },
         {
-            title: 'Profile settings',
+            title: 'Profil',
             href: edit(),
         },
     ],
