@@ -1,0 +1,45 @@
+ratchet: 1
+checks:
+  - id: no-skipped-tests
+    kind: artifact
+    from: { source: .agents/skills/testing-best-practices/SKILL.md, quote: "Do not delete an existing test." }
+    level: enforce
+    scope: { paths: ["**/*.test.*", "**/*.spec.*", "**/__tests__/**"] }
+    check: { line: { pattern: "\\b(describe|it|test|context|suite)\\.(only|skip)\\b|\\b(fdescribe|fit|xdescribe|xit)\\(" } }
+    message: "{{file}}:{{line}} skips or focuses a test. Fix the test or the code instead."
+    fix: "Remove `.only` / `.skip` (or `fit`/`xit`/`fdescribe`/`xdescribe`) at {{file}}:{{line}} and fix the underlying test or code."
+    tests:
+      invalid: ["it.only('works', () => {})", "describe.skip('suite', fn)"]
+      valid:   ["it('works', () => {})"]
+
+# Left as prose (no check): "Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) for detailed, current feature behavior." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:11)
+# Left as prose (no check): "Use the Cloud CLI for Cloud operations rather than guessing dashboard or API workflows." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:11)
+# Left as prose (no check): "Install it in the project and invoke it as `./vendor/bin/cloud` by default; use a globally installed `cloud` command only as a fallback." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:11)
+# Left as prose (no check): "Use separate production, staging, and preview environments; each environment has its own compute, resources, and deployment settings." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:16)
+# Left as prose (no check): "Keep application compute and attached resources in the same region where possible." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:17)
+# Left as prose (no check): "Run optimization and cache-building commands during the build, not during deployment." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:23)
+# Left as prose (no check): "Do not add `php artisan queue:restart`, `php artisan horizon:terminate`, `php artisan optimize:clear`, or `php artisan storage:link` to deploy commands." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:25)
+# Left as prose (no check): "Use Secrets Manager for encrypted organization-level values shared across environments." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:31)
+# Left as prose (no check): "Secret values cannot be read after creation; redeploy affected environments after creating, updating, linking, unlinking, or deleting a secret." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:31)
+# Left as prose (no check): "Use a database or Laravel Valkey for persistent cache and sessions, and Laravel Cloud Object Storage for persistent files." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:32)
+# Left as prose (no check): "Do not rely on local files surviving a deployment." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:32)
+# Left as prose (no check): "R2 applies visibility at the bucket level; a bucket cannot contain a mix of private and public objects." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:36)
+# Left as prose (no check): "For private files, always use `Storage::disk()` with no arguments, such as `Storage::disk()->put(...)`, so Laravel uses the environment's default disk." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:37)
+# Left as prose (no check): "Do not pass a disk name for private/default storage." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:37)
+# Left as prose (no check): "Do not set per-file or Flysystem `visibility: 'public'` configuration for Cloud Object Storage." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:40)
+# Left as prose (no check): "Managed queues are the recommended queue option." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:46)
+# Left as prose (no check): "When an environment has multiple replicas, use Laravel's `onOneServer` for tasks that must run once." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:48)
+# Left as prose (no check): "Only Flex compute sizes can scale to zero." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:49)
+# Left as prose (no check): "Use managed queues for workloads that must not be interrupted." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:49)
+# Left as prose (no check): "Cloud automatically verifies custom domains and provisions SSL after the required DNS records are configured." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:53)
+# Left as prose (no check): "Do not use the ephemeral filesystem for persistent uploads, generated files, cache, or session data." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:54)
+# Left as prose (no check): "Use the appropriate Cloud resource instead." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:54)
+# Left as prose (no check): "Never hardcode command signatures." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:77)
+# Left as prose (no check): "Always run `cloud <command> -h` to discover options at runtime." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:77)
+# Left as prose (no check): "Always add `-n` to every command to prevent the CLI from hanging." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:81)
+# Left as prose (no check): "Never use `-q` or `--silent`; they suppress all output." -> the quoted text is not a plain command (.agents/skills/deploying-to-cloud/SKILL.md:82)
+# Left as prose (no check): "First deployment: inspect `cloud ship -h`, then run `cloud ship -n` with all required values." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:96)
+# Left as prose (no check): "Pass only the first part of the domain." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:116)
+# Left as prose (no check): "It can change only once every 30 minutes, so confirm with the user first." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:116)
+# Left as prose (no check): "Pass `--organization=<id|name|slug>` when the user has multiple organizations." -> no matching check template (.agents/skills/deploying-to-cloud/SKILL.md:118)
+# Left as prose (no check): ... and 397 more sentences
