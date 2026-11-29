@@ -25,6 +25,13 @@ Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, ke
 
 PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requirements.md` agar sesuai dengan daftar dokumen. Diagram status memakai contoh dari brief. Bentuk skema dan detail aturan bisnis masih menunggu review.
 
+
+## Review slicing UI awal
+
+- Rute masuk, pemulihan kata sandi, Ringkasan, Profil, Keamanan, dan Tampilan sudah memakai dasar visual Figcraft. Cakupan [UI-02](02-requirements.md#dashboard-laporan-dan-ui) yang diuji mencakup navigasi ponsel, keadaan kosong Ringkasan, status kirim email, dan dialog hapus akun.
+- Build, pemeriksaan TypeScript dan lint file yang berubah, serta tes fitur autentikasi, pengaturan, dan dashboard lulus. Chromium diuji pada lebar 320, 402, dan 1.440 px, termasuk login, permintaan reset, navigasi ponsel, dialog hapus akun, dan tema yang bertahan setelah muat ulang.
+- Tampilan tiket, approval, inventaris, laporan, notifikasi, dan administrasi mengikuti fase modul masing-masing. Integrasi data Ringkasan mengikuti fase 7. Perubahan visual ini siap ditinjau pengguna.
+
 ## Pertanyaan terbuka
 
 Pertanyaan berikut perlu dibahas sebelum menetapkan skema dan data awal fase 1.

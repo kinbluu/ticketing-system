@@ -4,6 +4,10 @@
 
 Gunakan layout aplikasi starter kit dengan sidebar kiri, breadcrumb, dan komponen shadcn yang sudah tersedia. Buat tabel yang padat dan mudah dipindai. Badge status, prioritas, dan SLA memakai label teks dan warna. Halaman detail tiket memakai dua kolom pada layar lebar. Percakapan dan timeline berada di kiri. Metadata, approval, dan aset terkait berada di kanan. Pada layar kecil, susun bagian secara vertikal dan pertahankan hierarki yang sama. [Layout sidebar](../resources/js/layouts/app/app-sidebar-layout.tsx)
 
+[Desain Helpdesk](helpdesk.figcraft) menjadi acuan untuk autentikasi, Ringkasan, dan pengaturan akun. Sidebar mengambang di desktop dan dibuka lewat tombol navigasi di ponsel. Panel memiliki permukaan terang dan gelap, formulir memakai kontrol yang sama di kedua tema, dan konfirmasi hapus akun tampil dari bawah pada ponsel.
+
+Ringkasan menampilkan keadaan kosong untuk SLA, antrean, dan aktivitas sampai sumber data terkait tersedia. Formulir memakai tindakan yang tersedia di aplikasi. Layar konfirmasi reset mengarahkan pengguna ke tautan di email kantor.
+
 | Halaman atau area | Isi dan tindakan |
 | --- | --- |
 | Tiket Saya | Tabel tiket milik pengguna dengan kode, judul, status, prioritas, dan tenggat. Tindakan membuat tiket dan membuka detail serta riwayat sendiri. |

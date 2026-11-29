@@ -12,6 +12,11 @@ Daftar ini mencatat keputusan dari brief dan alasan yang mendasarinya. Tambahkan
 | `D-06` | Tidak menambah dependensi tanpa persetujuan. | Pertahankan stack starter kit dan gunakan komponen yang sudah tersedia ketika mencukupi. Ajukan alasan dan minta persetujuan sebelum memasang package di luar daftar pada brief. Penambahan lain mengikuti aturan persetujuan dependensi di proyek. |
 | `D-07` | Gunakan dokumentasi sebagai sumber kebenaran dan review di akhir tiap fase. | Perubahan kebutuhan, keputusan, dan hasil verifikasi tetap terhubung sepanjang pengerjaan. |
 
+
+## Untuk review
+
+- Gunakan palet biru-ungu dan tata letak dari [desain Helpdesk](helpdesk.figcraft) pada halaman yang sudah memiliki rute. Tombol utama memakai warna aksen dari desain. Tindakan sekunder, fokus keyboard, dan permukaan gelap mengikuti pola tactile-design. Angka, grafik, dan tindakan yang memerlukan modul lanjutan mengikuti jadwal modul di roadmap.
+
 ## Pertanyaan terbuka
 
 - Bagaimana kepemilikan tiket sendiri berinteraksi dengan peran tambahan dan keanggotaan tim? [Peran dan izin](05-roles-permissions.md#pertanyaan-terbuka)
