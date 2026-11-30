@@ -34,7 +34,7 @@ Pest dipakai untuk pengujian alur kritis, termasuk transisi sah dan tidak sah, u
 | --- | --- | --- |
 | Tabel tiket dan aset | Data Table shadcn + TanStack Table | Komponen tabel menangani interaksi dengan `manualPagination`, `manualSorting`, dan `manualFiltering`. Hasil baris diproses server dan dikirim sebagai props Inertia. |
 | Permintaan asinkron terbatas | TanStack Query | Menangani hasil pencarian combobox dan lookup hasil scan yang terpisah dari navigasi serta polling notifikasi ringan. |
-| Grafik dashboard | shadcn Charts dengan Recharts | Menampilkan agregat yang sudah dihitung oleh server dengan gaya yang konsisten. |
+| Grafik dashboard | `@tanstack/charts` dengan pembungkus bergaya shadcn | Menampilkan agregat yang sudah dihitung oleh server; palet dan tooltip mengikuti token aplikasi (`D-18`). |
 | Unggah lampiran dan foto | `react-dropzone` | Menyediakan pemilihan file, drag-and-drop, dan preview. Server tetap memvalidasi file. |
 | QR aset | `qrcode.react` dan `html5-qrcode` | Menampilkan atau mencetak QR dan memindainya dari kamera pada halaman HTTPS. |
 | Format tanggal | `date-fns` dengan locale `id` | Menampilkan waktu dan tanggal yang mudah dibaca karyawan. |

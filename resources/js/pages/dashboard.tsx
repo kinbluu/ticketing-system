@@ -1,5 +1,11 @@
 import { Head } from '@inertiajs/react';
+import { barY, defineChart } from '@tanstack/charts';
+import { group } from '@tanstack/charts/group';
+import { scaleBand } from '@tanstack/charts/scales/band';
+import { scaleLinear } from '@tanstack/charts/scales/linear';
+import { tooltip } from '@tanstack/charts/tooltip';
 import { Activity, CalendarDays, Inbox, TriangleAlert } from 'lucide-react';
+import { ChartSurface } from '@/components/ui/chart';
 import { dashboard } from '@/routes';
 
 const sections = [
@@ -29,6 +35,44 @@ const sections = [
         copyClassName: 'text-muted-foreground',
     },
 ];
+
+const ticketTrend = [
+    { day: '12 Mei', state: 'Masuk', total: 4 },
+    { day: '12 Mei', state: 'Selesai', total: 2 },
+    { day: '13 Mei', state: 'Masuk', total: 6 },
+    { day: '13 Mei', state: 'Selesai', total: 3 },
+    { day: '14 Mei', state: 'Masuk', total: 5 },
+    { day: '14 Mei', state: 'Selesai', total: 2 },
+    { day: '15 Mei', state: 'Masuk', total: 7 },
+    { day: '15 Mei', state: 'Selesai', total: 4 },
+    { day: '16 Mei', state: 'Masuk', total: 6 },
+    { day: '16 Mei', state: 'Selesai', total: 3 },
+    { day: '17 Mei', state: 'Masuk', total: 5 },
+    { day: '17 Mei', state: 'Selesai', total: 4 },
+    { day: '18 Mei', state: 'Masuk', total: 6 },
+    { day: '18 Mei', state: 'Selesai', total: 4 },
+];
+
+const trendChart = defineChart({
+    marks: [
+        barY(ticketTrend, {
+            x: 'day',
+            y: 'total',
+            z: 'state',
+            layout: group({ padding: 0.16 }),
+            radius: { end: 3 },
+        }),
+    ],
+    scales: {
+        x: { scale: () => scaleBand<string>().padding(0.32) },
+        y: { scale: scaleLinear, nice: true, grid: true },
+    },
+    focus: 'group-x',
+    tooltip: {
+        use: tooltip,
+        items: [{ channel: 'y', label: 'Tiket' }],
+    },
+});
 
 export default function Dashboard() {
     const today = new Intl.DateTimeFormat('id-ID', {
@@ -83,6 +127,32 @@ export default function Dashboard() {
                         ),
                     )}
                 </div>
+                <section className="grid gap-3 rounded-3xl p-5 helpdesk-surface md:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        <h2 className="text-base leading-6">Tren tiket</h2>
+                        <ul className="flex items-center gap-4 text-[13px] leading-5 text-muted-foreground">
+                            <li className="flex items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2.5 rounded-full bg-chart-1"
+                                />
+                                Masuk
+                            </li>
+                            <li className="flex items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2.5 rounded-full bg-chart-2"
+                                />
+                                Selesai
+                            </li>
+                        </ul>
+                    </div>
+                    <ChartSurface
+                        definition={trendChart}
+                        ariaLabel="Tiket masuk dan selesai per hari pada 12 sampai 18 Mei 2026"
+                        height={220}
+                    />
+                </section>
             </div>
         </>
     );

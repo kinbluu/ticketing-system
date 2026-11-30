@@ -57,6 +57,13 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain.
 
+## Grafik dan skill TanStack
+
+- Ringkasan memakai grafik `@tanstack/charts` lewat `resources/js/components/ui/chart.tsx`; kartu **Tren tiket** memakai data contoh 12–18 Mei dengan batang berkelompok dan tooltip bergaya shadcn.
+- Palet `--ts-chart-*` dan permukaan `--ts-chart-tooltip-*` dipetakan ke token di `resources/css/app.css` (kelas `.helpdesk-chart`), sehingga warna dan tooltip ikut tema terang dan gelap.
+- Skill TanStack dipasang dengan `@tanstack/intent`: `intent.skills` di `package.json` membatasi ke `@tanstack/charts`, dan blok panduan ada di `AGENTS.md`. Muat dengan `npm exec --no -- intent load @tanstack/charts#<skill>`.
+- Verifikasi: build, `types:check`, `vp check` pada berkas yang berubah, serta SSR dev tanpa `Hydration failed` baru; tema terang dan gelap diperiksa di Chromium.
+
 ## Pertanyaan terbuka
 
 Pertanyaan berikut perlu dibahas sebelum menetapkan data awal fase 1.
