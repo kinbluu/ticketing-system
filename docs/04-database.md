@@ -27,7 +27,7 @@ erDiagram
     TICKETS ||..o{ TICKET_PURCHASE_ITEMS : contains
 ```
 
-Relasi parent/child pada diagram menggambarkan tautan yang dibutuhkan. Jumlah parent yang dapat dimiliki satu child dan cara penyimpanannya masih perlu diputuskan.
+Kolom, indeks, nilai tetap, dan nama migration yang sudah dibuat dirinci di [ERD dan katalog tabel](09-erd.md). Relasi parent/child pada diagram menggambarkan tautan yang dibutuhkan. Jumlah parent yang dapat dimiliki satu child dan cara penyimpanannya masih perlu diputuskan.
 
 | Entitas | Data dan relasi utama |
 | --- | --- |

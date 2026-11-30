@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 menunggu persetujuan review.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 sedang berjalan: skema siap ditinjau.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -39,9 +39,17 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - [FigCraft](helpdesk.figcraft) menambahkan ringkasan Staf/Agent, Approver, dan Requester. Keenam titik masuk Present mencakup desktop dan ponsel dengan tema terang dan gelap.
 - Render kedua tema dan tujuan tautan prototipe diperiksa. Akun, tiket, dan angka pada layar adalah data contoh untuk review [cakupan peran](05-roles-permissions.md) dan [isi dashboard](07-ui-pages.md#ringkasan-per-peran-di-figcraft). Implementasi dashboard dan izin laporan mengikuti fase terkait.
 
+## Review skema database fase 1
+
+- Prototipe [FigCraft](helpdesk.figcraft) dibaca lewat MCP FigCraft. Data yang tampil pada tiap layar dipetakan ke tabel dan dicatat di [ERD dan katalog tabel](09-erd.md).
+- Dua puluh satu migration dibuat untuk `divisions`, `teams`, kolom organisasi `users`, `ticket_types`, `ticket_type_fields`, `statuses`, `status_transitions`, `ticket_type_approval_steps`, `tickets`, `ticket_comments`, `ticket_approvals`, `ticket_purchase_items`, `asset_categories`, `locations`, `assets`, `ticket_assets`, `asset_histories`, `sla_targets`, `notifications`, `media`, dan `activity_log`.
+- Verifikasi: `php artisan migrate` dan `php artisan migrate:rollback` berjalan bersih pada SQLite, `php artisan test --compact` lulus 23 tes dengan 62 asersi, dan `vendor/bin/pint --dirty` lulus.
+- Model, relasi, factory, dan seeder Ticket Type, status, serta role awal belum dibuat dan menjadi sisa fase 1.
+- `media` dan `activity_log` dibuat lewat `spatie/laravel-medialibrary` dan `spatie/laravel-activitylog` setelah persetujuan `D-14`. Stub bawaan package tidak punya `down()`, jadi keduanya diberi `down()` agar rollback menghapus tabelnya.
+
 ## Pertanyaan terbuka
 
-Pertanyaan berikut perlu dibahas sebelum menetapkan skema dan data awal fase 1.
+Pertanyaan berikut perlu dibahas sebelum menetapkan data awal fase 1.
 
 - Apa struktur tim, keanggotaan, divisi, atasan, dan supervisor yang perlu direpresentasikan pada skema awal?
 - Apa konfigurasi awal untuk tim default, field wajib, status, transisi, dan role yang akan dimasukkan ke seeder?

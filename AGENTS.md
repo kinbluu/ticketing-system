@@ -39,6 +39,7 @@ Helpdesk internal untuk tiga jenis permintaan karyawan. Bug / Issue melaporkan m
 - [Arsitektur dan pilihan library](docs/06-architecture.md)
 - [Halaman dan perilaku UI](docs/07-ui-pages.md)
 - [Roadmap dan review tiap fase](docs/08-roadmap.md)
+- [ERD dan katalog tabel](docs/09-erd.md)
 - [Keputusan desain](docs/decisions.md)
 
 Gunakan `docs/` sebagai sumber kebenaran. Perbarui dokumen terdampak, `docs/08-roadmap.md`, dan catatan keputusan saat desain berubah. Catat asumsi dan hasil verifikasi, lalu berhenti untuk review pengguna pada akhir setiap fase.
