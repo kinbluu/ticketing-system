@@ -2,7 +2,7 @@
 
 ## Pola tampilan
 
-[Design system Bento](../DESIGN.md) mendefinisikan token, komponen, shell responsif, dan tampilan autentikasi. Presentasi di [FigCraft](helpdesk.figcraft) dimulai dari layar login.
+[Design system Bento](../DESIGN.md) mendefinisikan token, komponen, shell responsif, dan tampilan autentikasi. Presentasi di [FigCraft](helpdesk.figcraft) dimulai dari layar login. Membuka `/` mengarahkan tamu ke halaman masuk dan pengguna yang sudah masuk ke Ringkasan. Akun untuk mencoba tiap peran ada di [Peran dan izin](05-roles-permissions.md#akun-demo).
 
 Gunakan layout aplikasi starter kit dengan sidebar kiri, breadcrumb, dan komponen shadcn yang sudah tersedia. Buat tabel yang padat dan mudah dipindai. Badge status, prioritas, dan SLA memakai label teks dan warna. Halaman detail tiket memakai dua kolom pada layar lebar. Percakapan dan timeline berada di kiri. Metadata, approval, dan aset terkait berada di kanan. Pada layar kecil, susun bagian secara vertikal dan pertahankan hierarki yang sama. [Layout sidebar](../resources/js/layouts/app/app-sidebar-layout.tsx)
 
@@ -57,7 +57,7 @@ Slicing **Daftar tiket** dan **Detail tiket** sudah mengikuti frame desktop dan 
 | TanStack Table + Data Table shadcn | Memakai `manualPagination`, `manualSorting`, dan `manualFiltering` agar kontrol tabel mencerminkan hasil server. |
 | TanStack Query | Menangani pencarian combobox aset, pengguna, dan lokasi, lookup hasil scan QR, dan polling notifikasi. Setiap data tersebut memiliki keadaan loading, kosong, dan error yang terpisah dari halaman. |
 | Sonner, lalu `goey-toast` | Menampilkan konfirmasi aksi atau kegagalan singkat melalui toast. `sonner` dipakai sampai modul notifikasi dikerjakan; `goey-toast` menggantikannya sesuai [keputusan `D-17`](decisions.md), dengan `GooeyToaster` dipasang di akar aplikasi. Kesalahan field tetap tampil di form. |
-| shadcn Charts dengan Recharts | Menampilkan agregat dashboard dengan komponen grafik yang mengikuti gaya aplikasi. |
+| `@tanstack/charts` | Menampilkan agregat dashboard lewat `resources/js/components/ui/chart.tsx`; palet `--ts-chart-*` dan tooltip memakai token shadcn sehingga ikut tema terang dan gelap. |
 | `react-dropzone` | Mempermudah pemilihan dan drag-and-drop file, dengan preview sebelum pengiriman. |
 | `qrcode.react` dan `html5-qrcode` | Menampilkan atau mencetak QR yang dapat dipindai dan menyediakan pemindaian melalui kamera HTTPS. |
 | `date-fns` dengan locale `id` | Menyeragamkan tanggal dan waktu di tabel, detail, riwayat, serta laporan. |

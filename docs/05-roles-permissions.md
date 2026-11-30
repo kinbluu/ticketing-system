@@ -36,6 +36,19 @@ Peran awal disimpan pada `users.role`. Laravel Policies mengevaluasi peran beser
 - Saring catatan internal dan aktivitas terkait di server sebelum membentuk props, timeline, atau notifikasi untuk requester. Tombol yang tampil di UI mengikuti aksi yang diberikan server.
 - Approval memverifikasi approver dan langkah aktif. Role approver saja belum memenuhi penugasan untuk tiket tertentu.
 
+## Akun demo
+
+`DemoUsersSeeder` membuat satu akun per peran untuk review lokal. Semua akun memakai kata sandi `password`, sudah terverifikasi, dan aktif; jangan dipakai di luar lingkungan pengembangan.
+
+| Peran | Email | Kata sandi |
+| --- | --- | --- |
+| Admin | `admin@helpdesk.test` | `password` |
+| Staf/Agent | `agent@helpdesk.test` | `password` |
+| Approver | `approver@helpdesk.test` | `password` |
+| Requester | `requester@helpdesk.test` | `password` |
+
+Instalasi baru menjalankan `php artisan migrate --seed`; akun demo dapat diperbarui ulang dengan `php artisan db:seed --class=DemoUsersSeeder`.
+
 ## Pertanyaan terbuka
 
 - Siapa yang menyediakan, mencabut, dan menetapkan role pada akun karyawan? Apakah akses ticketing memerlukan verifikasi email tersendiri berdasarkan aturan organisasi?
