@@ -1,6 +1,6 @@
 # ERD dan katalog tabel
 
-Dokumen ini menerjemahkan data pada prototipe [FigCraft](helpdesk.figcraft) menjadi skema database. Rancangan konseptual dan pertanyaan bisnis ada di [Database](04-database.md); dokumen ini menjadi acuan kolom, relasi, nilai tetap, dan migration fase 1. Setiap tabel di bawah sudah memiliki migration di `database/migrations`.
+Dokumen ini menerjemahkan data pada prototipe [FigCraft](helpdesk.figcraft) menjadi skema database. Rancangan konseptual dan pertanyaan bisnis ada di [Database](04-database.md); dokumen ini menjadi acuan kolom, relasi, nilai tetap, dan migration fase 1. Setiap tabel di bawah sudah memiliki migration di `database/migrations`. Versi visual column-level ada di [atlas ERD Helpdesk](diagrams/erd-helpdesk.html).
 
 ## Sumber pembacaan
 
@@ -42,6 +42,20 @@ Prototipe dibaca lewat MCP FigCraft pada halaman **Flow · Helpdesk Internal**. 
 | Unggahan lampiran | PNG, JPG, atau PDF, dengan validasi tipe dan ukuran | `media` dari `spatie/laravel-medialibrary` |
 
 ## ERD
+
+### Atlas visual column-level
+
+[Atlas ERD Helpdesk](diagrams/erd-helpdesk.html) adalah versi column-level dari diagram di bawah. Buka file HTML di browser; kanvas 1280px dengan scroll horizontal. Isinya lima view:
+
+| View | Tabel |
+| --- | --- |
+| 01 Organisasi | `divisions`, `teams`, `users` |
+| 02 Konfigurasi Ticket Type | `ticket_types`, `ticket_type_fields`, `statuses`, `status_transitions` |
+| 03 Tiket & Approval | `tickets`, `ticket_comments`, `ticket_approvals`, `ticket_type_approval_steps`, `ticket_purchase_items` |
+| 04 Inventaris | `assets`, `asset_categories`, `locations`, `ticket_assets`, `asset_histories` |
+| 05 SLA, Notifikasi & Audit | `sla_targets`, `notifications`, `media`, `activity_log` |
+
+Atlas menampilkan chip `PK`, `FK`, `UQ`, `NN`, `POLY`, tipe SQL, dan aksi `ON DELETE`. Relasi lintas-view dan dua relasi diri (`users.supervisor_id`, `tickets.parent_id`) dicatat di bawah view terkait, bukan digambar sebagai garis. Kolom non-kunci diringkas sebagai `+N more columns`.
 
 ### Organisasi dan konfigurasi Ticket Type
 
