@@ -20,7 +20,7 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <section className="grid gap-2 rounded-3xl bg-rose-100 p-5 md:p-6 dark:bg-rose-950">
+        <section className="grid gap-2 rounded-3xl bg-danger-bg p-5 md:p-6">
             <h2 className="text-base leading-6">Hapus akun</h2>
             <p className="text-[15px] leading-5 text-muted-foreground md:text-[13px]">
                 Hapus akun dan data profil yang terkait secara permanen.
@@ -29,8 +29,8 @@ export default function DeleteUser() {
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button
-                            variant="secondary"
-                            className="mt-1 w-full text-destructive-foreground helpdesk-surface md:w-auto"
+                            variant="destructive"
+                            className="mt-1 w-full md:w-auto"
                             data-test="delete-user-button"
                         >
                             Hapus akun

@@ -41,10 +41,10 @@ export function AppSidebar() {
         <Sidebar
             collapsible="icon"
             variant="floating"
-            className="md:py-4 md:pl-4 xl:py-6 xl:pl-6 [&_[data-sidebar=sidebar]]:rounded-3xl [&_[data-sidebar=sidebar]]:border-0 [&_[data-sidebar=sidebar]]:helpdesk-surface"
+            className="md:py-3 xl:py-6 [&_[data-sidebar=sidebar]]:rounded-3xl [&_[data-sidebar=sidebar]]:border-0 [&_[data-sidebar=sidebar]]:helpdesk-surface"
         >
-            <SidebarHeader className="pb-2">
-                <SidebarMenu className="border-b border-sidebar-border pb-2">
+            <SidebarHeader className="pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+                <SidebarMenu className="border-b border-sidebar-border pb-2 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:pb-0">
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
@@ -73,8 +73,8 @@ export function AppSidebar() {
                     }
                 />
             </SidebarContent>
-            <SidebarFooter>
-                <SidebarMenu className="border-t border-sidebar-border pt-2">
+            <SidebarFooter className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+                <SidebarMenu className="border-t border-sidebar-border pt-2 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:pt-0">
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             asChild

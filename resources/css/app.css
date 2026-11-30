@@ -91,7 +91,7 @@
     --accent: #eef2ff;
     --accent-foreground: #4338ca;
     --destructive: #be123c;
-    --destructive-foreground: #fff;
+    --destructive-foreground: var(--destructive);
     --border: #e2e8f0;
     --input: #7a899f;
     --ring: #596b9c;
@@ -138,7 +138,7 @@
     --accent: #252649;
     --accent-foreground: #c7d2fe;
     --destructive: #be123c;
-    --destructive-foreground: #fff;
+    --destructive-foreground: #fda4af;
     --border: #343d50;
     --input: #65748b;
     --ring: #aeb9ff;
@@ -161,6 +161,50 @@
     --warning-bg: #392b17;
     --danger: #fda4af;
     --danger-bg: #3d202d;
+}
+
+@layer components {
+    /*
+     * TanStack Charts inherits paint from the container: text and grids follow
+     * `color`, categorical marks read the --ts-chart-* palette below.
+     */
+    .helpdesk-chart {
+        --ts-chart-1: var(--chart-1);
+        --ts-chart-2: var(--chart-2);
+        --ts-chart-3: var(--chart-3);
+        --ts-chart-4: var(--chart-4);
+        --ts-chart-5: var(--chart-5);
+        --ts-chart-6: var(--chart-1);
+
+        color: var(--muted-foreground);
+
+        --ts-chart-tooltip-background: var(--popover);
+        --ts-chart-tooltip-color: var(--popover-foreground);
+        --ts-chart-tooltip-border: 1px solid var(--border);
+        --ts-chart-tooltip-border-radius: 0.5rem;
+        --ts-chart-tooltip-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+        --ts-chart-tooltip-font: inherit;
+    }
+
+    /*
+     * Icon rail: the primitive forces 32 px controls and keeps the label in the
+     * flex row, which leaves the rail looking clipped. Centre a 44 px control
+     * in the 82 px rail and drop the label.
+     */
+    [data-slot='sidebar'][data-collapsible='icon']
+        [data-sidebar='menu-button'] {
+        width: 2.75rem !important;
+        height: 2.75rem !important;
+        margin-inline: auto;
+        justify-content: center;
+        padding: 0 !important;
+    }
+
+    [data-slot='sidebar'][data-collapsible='icon']
+        [data-sidebar='menu-button']
+        > span {
+        display: none;
+    }
 }
 
 @utility helpdesk-surface {
