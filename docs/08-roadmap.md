@@ -47,6 +47,16 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Model, relasi, factory, dan seeder Ticket Type, status, serta role awal belum dibuat dan menjadi sisa fase 1.
 - `media` dan `activity_log` dibuat lewat `spatie/laravel-medialibrary` dan `spatie/laravel-activitylog` setelah persetujuan `D-14`. Stub bawaan package tidak punya `down()`, jadi keduanya diberi `down()` agar rollback menghapus tabelnya.
 
+## Review slicing halaman tiket
+
+- Halaman **Daftar tiket** dan **Detail tiket** diambil dari frame FigCraft `1955` dan `2753`, termasuk filter, tabel, paginasi, percakapan, riwayat, dan panel informasi. Versi ponsel memakai kartu tiket sesuai [Design system Bento](../DESIGN.md#shell-responsif).
+- Token warna, radius, dan bayangan pada `resources/css/app.css` diselaraskan dengan koleksi **Bento · Warna** dan **Bento · Ukuran** di [DESIGN.md](../DESIGN.md). Header shell memakai tinggi 72 px pada desktop.
+- Data tiket masih berupa contoh di `TicketController`; balasan dan perubahan status disimpan di session agar alur form Inertia dapat diuji sebelum fase 2. Ukuran halaman 3 dipakai sementara untuk membuktikan paginasi dan menunggu jawaban pertanyaan ukuran halaman di [Halaman dan perilaku UI](07-ui-pages.md#pertanyaan-terbuka).
+- Status, prioritas, dan SLA memakai pasangan warna semantik. Label yang sama selalu memakai warna yang sama, sehingga prioritas "Tinggi" tidak berganti warna mengikuti tenggat seperti pada prototipe.
+- Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
+- Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
+- Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain.
+
 ## Pertanyaan terbuka
 
 Pertanyaan berikut perlu dibahas sebelum menetapkan data awal fase 1.

@@ -38,6 +38,8 @@ Di **Present** pada halaman **Flow · Helpdesk Internal**, pilih `Desktop · Das
 | Dashboard dan laporan | Agregat tiket per status, jenis, dan prioritas, rata-rata waktu penyelesaian, tiket terlambat, serta workload agent. Filter jenis, status, tim, dan tanggal diterapkan di server. Aksi CSV memakai filter dan cakupan akses yang sama. |
 | Notifikasi in-app | Notifikasi untuk peristiwa tiket, approval, dan SLA yang relevan. Data ringkas diperbarui melalui polling ringan yang terpisah dari data halaman. |
 
+Slicing **Daftar tiket** dan **Detail tiket** sudah mengikuti frame desktop dan menerapkan kartu tiket pada ponsel. Filter, paginasi, cakupan tiket sendiri, balasan, dan perubahan status berjalan lewat query string serta form Inertia memakai data contoh. Tombol pembuatan tiket, papan kanban, assignment, dan lampiran mengikuti fase berikutnya.
+
 ## Keadaan halaman
 
 - **Kosong** menjelaskan konteks, misalnya belum ada tiket sendiri atau filter tidak menemukan hasil. Tampilkan aksi membuat tiket atau mengubah filter bila sesuai.

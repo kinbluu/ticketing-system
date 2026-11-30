@@ -12,6 +12,7 @@ Daftar ini mencatat keputusan dari brief dan alasan yang mendasarinya. Tambahkan
 | `D-06` | Tidak menambah dependensi tanpa persetujuan. | Pertahankan stack starter kit dan gunakan komponen yang sudah tersedia ketika mencukupi. Ajukan alasan dan minta persetujuan sebelum memasang package di luar daftar pada brief. Penambahan lain mengikuti aturan persetujuan dependensi di proyek. |
 | `D-07` | Gunakan dokumentasi sebagai sumber kebenaran dan review di akhir tiap fase. | Perubahan kebutuhan, keputusan, dan hasil verifikasi tetap terhubung sepanjang pengerjaan. |
 | `D-15` | Selalu jalankan tes secara parallel dengan `php artisan test --compact --parallel` atau `vendor/bin/pest --parallel`. | Pest 5 sudah menyertakan `brianium/paratest`, dan setiap proses memakai database SQLite `:memory:` sendiri sehingga suite lebih cepat tanpa berbagi state. |
+| `D-16` | Halaman tiket memakai data contoh di `TicketController`, dengan balasan dan status disimpan di session sampai skema tiket tersambung pada fase 2. | Slicing desain dapat diuji lewat form Inertia, validasi, dan paginasi server tanpa membuat model yang belum disepakati. Ukuran halaman 3 dipakai sementara agar paginasi terbukti dan ditinjau bersama pertanyaan ukuran halaman. |
 
 
 ## Untuk review
