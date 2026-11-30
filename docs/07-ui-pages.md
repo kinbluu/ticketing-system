@@ -56,7 +56,7 @@ Slicing **Daftar tiket** dan **Detail tiket** sudah mengikuti frame desktop dan 
 | `lucide-react` | Ikon navigasi dan aksi memakai set yang sudah tersedia. |
 | TanStack Table + Data Table shadcn | Memakai `manualPagination`, `manualSorting`, dan `manualFiltering` agar kontrol tabel mencerminkan hasil server. |
 | TanStack Query | Menangani pencarian combobox aset, pengguna, dan lokasi, lookup hasil scan QR, dan polling notifikasi. Setiap data tersebut memiliki keadaan loading, kosong, dan error yang terpisah dari halaman. |
-| Sonner | Menampilkan konfirmasi aksi atau kegagalan singkat melalui toast. Kesalahan field tetap tampil di form. |
+| Sonner, lalu `goey-toast` | Menampilkan konfirmasi aksi atau kegagalan singkat melalui toast. `sonner` dipakai sampai modul notifikasi dikerjakan; `goey-toast` menggantikannya sesuai [keputusan `D-17`](decisions.md), dengan `GooeyToaster` dipasang di akar aplikasi. Kesalahan field tetap tampil di form. |
 | shadcn Charts dengan Recharts | Menampilkan agregat dashboard dengan komponen grafik yang mengikuti gaya aplikasi. |
 | `react-dropzone` | Mempermudah pemilihan dan drag-and-drop file, dengan preview sebelum pengiriman. |
 | `qrcode.react` dan `html5-qrcode` | Menampilkan atau mencetak QR yang dapat dipindai dan menyediakan pemindaian melalui kamera HTTPS. |

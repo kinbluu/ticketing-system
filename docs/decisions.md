@@ -13,6 +13,7 @@ Daftar ini mencatat keputusan dari brief dan alasan yang mendasarinya. Tambahkan
 | `D-07` | Gunakan dokumentasi sebagai sumber kebenaran dan review di akhir tiap fase. | Perubahan kebutuhan, keputusan, dan hasil verifikasi tetap terhubung sepanjang pengerjaan. |
 | `D-15` | Selalu jalankan tes secara parallel dengan `php artisan test --compact --parallel` atau `vendor/bin/pest --parallel`. | Pest 5 sudah menyertakan `brianium/paratest`, dan setiap proses memakai database SQLite `:memory:` sendiri sehingga suite lebih cepat tanpa berbagi state. |
 | `D-16` | Halaman tiket memakai data contoh di `TicketController`, dengan balasan dan status disimpan di session sampai skema tiket tersambung pada fase 2. | Slicing desain dapat diuji lewat form Inertia, validasi, dan paginasi server tanpa membuat model yang belum disepakati. Ukuran halaman 3 dipakai sementara agar paginasi terbukti dan ditinjau bersama pertanyaan ukuran halaman. |
+| `D-17` | Ganti `sonner` dengan `goey-toast` (v0.6.0) untuk notifikasi singkat di aplikasi, dipasang saat modul notifikasi fase 6 dikerjakan. | [goey-toast](https://goey-toast.vercel.app/) menyediakan `GooeyToaster` dan `gooeyToast` dengan varian success, error, warning, info, promise, serta pemetaan variabel `--gooey-*` ke token shadcn sehingga tema ikut kelas `.dark`. Package ini memerlukan peer `react`, `react-dom`, dan `framer-motion`, jadi pemasangannya tetap menunggu persetujuan sesuai `D-06`. Sampai saat itu `sonner` tetap dipakai. |
 
 
 ## Untuk review

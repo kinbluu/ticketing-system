@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
@@ -60,6 +60,16 @@ const subscribe = (callback: () => void) => {
 
 const notify = (): void => listeners.forEach((listener) => listener());
 
+const useHasMounted = (): boolean => {
+    const [hasMounted, setHasMounted] = useState(false);
+
+    useEffect(() => {
+        setHasMounted(true);
+    }, []);
+
+    return hasMounted;
+};
+
 const mediaQuery = (): MediaQueryList | null => {
     if (typeof window === 'undefined') {
         return null;
@@ -93,10 +103,12 @@ export function useAppearance(): UseAppearanceReturn {
         () => currentAppearance,
         () => 'system',
     );
+    const hasMounted = useHasMounted();
 
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
+    // matchMedia only exists in the browser, so the resolved theme is settled
+    // after mount; the server render and the first client render both say light.
+    const resolvedAppearance: ResolvedAppearance =
+        hasMounted && isDarkMode(appearance) ? 'dark' : 'light';
 
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
