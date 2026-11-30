@@ -12,6 +12,8 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-mono:
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -59,34 +61,46 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-subtle: var(--subtle);
+    --color-control: var(--control);
+    --color-control-border: var(--control-border);
+    --color-info: var(--info);
+    --color-info-bg: var(--info-bg);
+    --color-success: var(--success);
+    --color-success-bg: var(--success-bg);
+    --color-warning: var(--warning);
+    --color-warning-bg: var(--warning-bg);
+    --color-danger: var(--danger);
+    --color-danger-bg: var(--danger-bg);
 }
 
 :root {
-    --background: #f3f5f8;
-    --foreground: #10182b;
+    --background: #f2f4f7;
+    --foreground: #0f172a;
     --card: #fff;
     --card-foreground: var(--foreground);
     --popover: var(--card);
     --popover-foreground: var(--foreground);
-    --primary: #493bdc;
+    --primary: #4f46e5;
     --primary-foreground: #fff;
     --secondary: var(--card);
     --secondary-foreground: var(--foreground);
-    --muted: #edf1f6;
-    --muted-foreground: #4c5d75;
-    --accent: #ecefff;
-    --accent-foreground: #3c32bc;
-    --destructive: #b41537;
-    --destructive-foreground: var(--destructive);
-    --border: #dce4ef;
-    --input: #899bb4;
+    --muted: #eff2f6;
+    --muted-foreground: #52627a;
+    --accent: #eef2ff;
+    --accent-foreground: #4338ca;
+    --destructive: #be123c;
+    --destructive-foreground: #fff;
+    --border: #e2e8f0;
+    --input: #7a899f;
     --ring: #596b9c;
     --chart-1: #6055ef;
     --chart-2: #06795d;
     --chart-3: #a25900;
     --chart-4: #7847d7;
     --chart-5: #0877ad;
-    --radius: 0.75rem;
+    --radius: 0.625rem;
     --sidebar: var(--card);
     --sidebar-foreground: var(--foreground);
     --sidebar-primary: var(--primary);
@@ -95,36 +109,58 @@
     --sidebar-accent-foreground: var(--accent-foreground);
     --sidebar-border: var(--border);
     --sidebar-ring: var(--ring);
-    --surface-edge: rgb(27 48 83 / 8%);
-    --surface-drop: rgb(27 48 83 / 10%);
+    --surface-edge: rgb(15 23 42 / 8%);
+    --surface-drop: rgb(15 23 42 / 12%);
     --surface-line: 1px;
     --ease-control: cubic-bezier(0.23, 1, 0.32, 1);
+    --subtle: #f8fafc;
+    --control: #eff2f6;
+    --control-border: #7a899f;
+    --info: #0369a1;
+    --info-bg: #e0f2fe;
+    --success: #047857;
+    --success-bg: #d1fae5;
+    --warning: #92400e;
+    --warning-bg: #fef3c7;
+    --danger: #be123c;
+    --danger-bg: #ffe4e6;
 }
 
 .dark {
-    --background: #10131d;
-    --foreground: #eef1fa;
-    --card: #191e2a;
-    --popover: #202638;
-    --primary: #5748e3;
-    --secondary: #262d40;
-    --muted: #222939;
-    --muted-foreground: #b5c0d5;
-    --accent: #2b2852;
-    --accent-foreground: #d4ccff;
-    --destructive: #a7183b;
-    --destructive-foreground: #ff9eb3;
-    --border: #343e54;
-    --input: #61718f;
-    --ring: #aebafa;
+    --background: #090b10;
+    --foreground: #f1f5f9;
+    --card: #151a24;
+    --popover: #161b26;
+    --primary: #4f46e5;
+    --secondary: #242b3b;
+    --muted: #212737;
+    --muted-foreground: #a6b3c7;
+    --accent: #252649;
+    --accent-foreground: #c7d2fe;
+    --destructive: #be123c;
+    --destructive-foreground: #fff;
+    --border: #343d50;
+    --input: #65748b;
+    --ring: #aeb9ff;
     --chart-1: #aea6ff;
     --chart-2: #68d6b4;
     --chart-3: #ffcc75;
     --chart-4: #ccafff;
     --chart-5: #75ccf9;
-    --surface-edge: #3c465e;
+    --surface-edge: #515d75;
     --surface-drop: rgb(0 0 0 / 50%);
     --surface-line: 0.5px;
+    --subtle: #181c25;
+    --control: #212737;
+    --control-border: #65748b;
+    --info: #7dd3fc;
+    --info-bg: #142c3e;
+    --success: #6ee7b7;
+    --success-bg: #12332b;
+    --warning: #fcd34d;
+    --warning-bg: #392b17;
+    --danger: #fda4af;
+    --danger-bg: #3d202d;
 }
 
 @utility helpdesk-surface {
