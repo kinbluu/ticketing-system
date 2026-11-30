@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 sedang berjalan: skema siap ditinjau.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 sedang berjalan: skema siap ditinjau.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |

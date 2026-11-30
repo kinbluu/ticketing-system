@@ -15,7 +15,7 @@ React dirakit melalui `resources/js/app.tsx`. Halaman React berada di `resources
 5. Perubahan yang saling bergantung, seperti approval dan status tiket atau status Sarana dan riwayat aset, disimpan secara konsisten. Notifikasi berbasis perubahan dikirim setelah perubahan sukses tersimpan.
 6. TanStack Query menangani pencarian combobox aset, user, dan lokasi, lookup QR, serta polling notifikasi. Navigasi dan data halaman tetap melalui Laravel dan props Inertia. State interaksi form atau tabel boleh lokal pada komponen.
 
-Pest dipakai untuk pengujian alur kritis, termasuk transisi sah dan tidak sah, urutan dan penolakan approval, akses berdasarkan requester dan tim, serta perubahan dan riwayat status aset. [Requirements](02-requirements.md) · [Roadmap](08-roadmap.md)
+Pest dipakai untuk pengujian alur kritis, termasuk transisi sah dan tidak sah, urutan dan penolakan approval, akses berdasarkan requester dan tim, serta perubahan dan riwayat status aset. Selalu jalankan suite secara parallel dengan `php artisan test --compact --parallel` atau `vendor/bin/pest --parallel`; Pest 5 sudah menyertakan `brianium/paratest`, dan setiap proses memakai database SQLite `:memory:` sendiri. [Requirements](02-requirements.md) · [Roadmap](08-roadmap.md)
 
 ## Stack dan alasan pemilihan
 

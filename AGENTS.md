@@ -16,7 +16,7 @@ Helpdesk internal untuk tiga jenis permintaan karyawan. Bug / Issue melaporkan m
 | `composer run dev` | Menjalankan proses pengembangan proyek. |
 | `npm run dev` dan `npm run build` | Menjalankan Vite untuk pengembangan atau menghasilkan build frontend. |
 | `php artisan route:list --no-interaction` | Memeriksa route yang terdaftar, termasuk route Fortify. |
-| `php artisan test --compact --no-interaction` | Menjalankan tes Laravel dan Pest. Tambahkan path atau `--filter` untuk target tertentu. |
+| `php artisan test --compact --parallel` | Menjalankan tes Laravel dan Pest secara parallel. Tambahkan path atau `--filter` untuk target tertentu. |
 | `npm run check` dan `npm run types:check` | Memeriksa frontend dan tipe TypeScript. |
 | `composer run types:check` | Memeriksa tipe PHP dengan PHPStan dan Larastan. |
 | `vendor/bin/pint --dirty --format agent` | Memformat perubahan PHP sesuai aturan proyek. |
@@ -28,6 +28,7 @@ Helpdesk internal untuk tiga jenis permintaan karyawan. Bug / Issue melaporkan m
 - Ambil status dan perpindahan tiket dari konfigurasi Ticket Type. Pertimbangkan enum untuk nilai tetap seperti prioritas dan status aset.
 - Pertahankan data utama sebagai props Inertia. TanStack Table menerima hasil filter, urutan, dan paginasi server. TanStack Query dipakai untuk lookup combobox, scan QR, dan polling notifikasi.
 - Uji jalur kritis dengan Pest, termasuk transisi status, approval, otorisasi, dan perubahan status aset. Ikuti aturan persetujuan dependensi di [Keputusan](docs/decisions.md).
+- Selalu jalankan tes secara parallel dengan `php artisan test --compact --parallel` atau `vendor/bin/pest --parallel`. Pest 5 sudah menyertakan `brianium/paratest`, dan setiap proses memakai database SQLite `:memory:` sendiri. Gunakan `--processes=N` bila jumlah proses default tidak sesuai. Jangan menambahkan `--no-interaction` pada `artisan test`; Collision meneruskannya ke Pest dan perintah gagal.
 
 ## Dokumen produk
 
