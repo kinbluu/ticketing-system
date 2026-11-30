@@ -1,5 +1,11 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LayoutGrid, LogOut, SlidersHorizontal, UserRound } from 'lucide-react';
+import {
+    LayoutGrid,
+    LogOut,
+    SlidersHorizontal,
+    Ticket,
+    UserRound,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -15,10 +21,12 @@ import {
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { dashboard, logout } from '@/routes';
 import { edit } from '@/routes/profile';
+import { index as tickets } from '@/routes/tickets';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Ringkasan', href: dashboard(), icon: LayoutGrid },
+    { title: 'Tiket', href: tickets(), icon: Ticket },
     { title: 'Pengaturan', href: edit(), icon: SlidersHorizontal },
 ];
 
@@ -26,6 +34,7 @@ export function AppSidebar() {
     const cleanup = useMobileNavigation();
     const { setOpenMobile } = useSidebar();
     const isSettings = usePage().component.startsWith('settings/');
+    const isTickets = usePage().component.startsWith('tickets/');
     const closeMobileNavigation = () => setOpenMobile(false);
 
     return (
@@ -55,7 +64,13 @@ export function AppSidebar() {
             <SidebarContent>
                 <NavMain
                     items={mainNavItems}
-                    currentSection={isSettings ? 'Pengaturan' : undefined}
+                    currentSection={
+                        isSettings
+                            ? 'Pengaturan'
+                            : isTickets
+                              ? 'Tiket'
+                              : undefined
+                    }
                 />
             </SidebarContent>
             <SidebarFooter>
