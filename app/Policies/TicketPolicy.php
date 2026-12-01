@@ -47,6 +47,20 @@ class TicketPolicy
         return $ticket->isStaffedBy($user);
     }
 
+    public function approve(User $user, Ticket $ticket): bool
+    {
+        return $ticket->activeApproval()?->approver_id === $user->id;
+    }
+
+    /**
+     * Konversi item Purchase hanya setelah tiket mencapai status tertutup
+     * (`Diterima` pada alur Purchase).
+     */
+    public function convert(User $user, Ticket $ticket): bool
+    {
+        return $ticket->isStaffedBy($user) && $ticket->status->is_closed;
+    }
+
     public function addInternalNote(User $user, Ticket $ticket): bool
     {
         return $ticket->isStaffedBy($user);

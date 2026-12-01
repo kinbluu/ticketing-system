@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\AssetStatus;
+use App\Models\Division;
 use App\Models\Status;
 use App\Models\StatusTransition;
 use App\Models\Team;
@@ -33,6 +34,7 @@ class TicketTypeSeeder extends Seeder
             $this->seedStatuses($type, $definition['statuses']);
             $this->seedTransitions($type, $definition['transitions']);
             $this->seedFields($type, $definition['fields']);
+            $this->seedApprovalSteps($type, $definition['approval_steps']);
         }
     }
 
@@ -104,6 +106,23 @@ class TicketTypeSeeder extends Seeder
     }
 
     /**
+     * @param  array<int, string|null>  $steps  Divisi penentu tiap langkah; null berarti dari relasi requester.
+     */
+    private function seedApprovalSteps(TicketType $type, array $steps): void
+    {
+        $type->approvalSteps()->delete();
+
+        $divisions = Division::query()->pluck('id', 'name');
+
+        foreach ($steps as $position => $division) {
+            $type->approvalSteps()->create([
+                'sequence' => $position + 1,
+                'division_id' => $division === null ? null : ($divisions[$division] ?? null),
+            ]);
+        }
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function types(): array
@@ -115,6 +134,7 @@ class TicketTypeSeeder extends Seeder
                 'code_prefix' => 'BUG',
                 'default_team' => 'Dukungan TI',
                 'requires_approval' => false,
+                'approval_steps' => [],
                 'statuses' => [
                     ['name' => 'Open', 'color' => 'muted', 'initial' => true, 'closed' => false],
                     ['name' => 'In Progress', 'color' => 'info', 'initial' => false, 'closed' => false],
@@ -140,6 +160,7 @@ class TicketTypeSeeder extends Seeder
                 'code_prefix' => 'FAC',
                 'default_team' => 'Fasilitas',
                 'requires_approval' => false,
+                'approval_steps' => [],
                 'statuses' => [
                     ['name' => 'Dilaporkan', 'color' => 'muted', 'initial' => true, 'closed' => false],
                     ['name' => 'Diverifikasi', 'color' => 'info', 'initial' => false, 'closed' => false],
@@ -161,6 +182,7 @@ class TicketTypeSeeder extends Seeder
                 'code_prefix' => 'PUR',
                 'default_team' => 'Pengadaan',
                 'requires_approval' => true,
+                'approval_steps' => [null, 'Umum', 'Keuangan'],
                 'statuses' => [
                     ['name' => 'Diajukan', 'color' => 'muted', 'initial' => true, 'closed' => false],
                     ['name' => 'Approval', 'color' => 'warning', 'initial' => false, 'closed' => false],

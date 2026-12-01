@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Tickets;
 
 use App\Enums\TicketPriority;
+use App\Http\Requests\Tickets\Concerns\ValidatesPurchaseItems;
 use App\Http\Requests\Tickets\Concerns\ValidatesTicketFields;
 use App\Models\Ticket;
 use Illuminate\Foundation\Http\FormRequest;
@@ -10,7 +11,7 @@ use Illuminate\Validation\Rule;
 
 class UpdateTicketRequest extends FormRequest
 {
-    use ValidatesTicketFields;
+    use ValidatesPurchaseItems, ValidatesTicketFields;
 
     public function authorize(): bool
     {
@@ -35,6 +36,7 @@ class UpdateTicketRequest extends FormRequest
             'due_at' => ['nullable', 'date'],
             'data' => ['nullable', 'array'],
             ...$this->fieldRules($ticket->type),
+            ...$this->purchaseItemRules(),
         ];
     }
 }

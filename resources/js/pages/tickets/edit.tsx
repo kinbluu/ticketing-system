@@ -10,11 +10,19 @@ type Props = {
         title: string;
         description: string;
         type: string;
+        slug: string;
         status: string;
         priority: string;
         dueAt: string | null;
         data: Record<string, string>;
         fields: TicketField[];
+        items?: Array<{
+            name: string;
+            quantity: string;
+            unit_price: string;
+            vendor: string;
+            notes: string;
+        }>;
     };
     priorities: TicketPriorityOption[];
 };

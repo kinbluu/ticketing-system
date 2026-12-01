@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 
 import { AssetForm } from '@/components/asset-form';
-import { index, show } from '@/routes/assets';
+import { index } from '@/routes/assets';
 import type { AssetEditValues, AssetFormOptions } from '@/types/assets';
 
 type Props = {

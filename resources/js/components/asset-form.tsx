@@ -159,9 +159,7 @@ export function AssetForm({ options, asset }: Props) {
                     </Label>
                     <Select
                         value={form.data.status}
-                        onValueChange={(value) =>
-                            form.setData('status', value)
-                        }
+                        onValueChange={(value) => form.setData('status', value)}
                     >
                         <SelectTrigger id="status" className={selectControl}>
                             <SelectValue />

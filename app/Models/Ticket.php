@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TicketApprovalStatus;
 use App\Enums\TicketCommentType;
 use App\Enums\TicketPriority;
 use App\Enums\UserRole;
@@ -160,6 +161,27 @@ class Ticket extends Model implements HasMedia
     public function assets(): BelongsToMany
     {
         return $this->belongsToMany(Asset::class, 'ticket_assets')->withTimestamps();
+    }
+
+    /**
+     * Langkah approval aktif: baris pending dengan urutan paling awal.
+     */
+    public function activeApproval(): ?TicketApproval
+    {
+        $approvals = $this->approvals()->with('step')->get();
+
+        $rejected = $approvals->contains(
+            fn (TicketApproval $approval): bool => $approval->status === TicketApprovalStatus::Rejected,
+        );
+
+        if ($rejected) {
+            return null;
+        }
+
+        return $approvals
+            ->where('status', TicketApprovalStatus::Pending)
+            ->sortBy(fn (TicketApproval $approval): int => $approval->step->sequence)
+            ->first();
     }
 
     /**

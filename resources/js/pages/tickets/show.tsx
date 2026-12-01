@@ -2,6 +2,8 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Paperclip, Pencil, TicketIcon, Trash2 } from 'lucide-react';
 import { type FormEvent } from 'react';
 
+import PurchaseItemController from '@/actions/App/Http/Controllers/PurchaseItemController';
+import TicketApprovalController from '@/actions/App/Http/Controllers/TicketApprovalController';
 import TicketAssignmentController from '@/actions/App/Http/Controllers/TicketAssignmentController';
 import TicketAssetController from '@/actions/App/Http/Controllers/TicketAssetController';
 import TicketAttachmentController from '@/actions/App/Http/Controllers/TicketAttachmentController';
@@ -29,7 +31,7 @@ import {
 import { cn } from '@/lib/utils';
 import { show as assetShow } from '@/routes/assets';
 import { destroy, edit, index, show } from '@/routes/tickets';
-import type { TicketDetail } from '@/types/tickets';
+import type { TicketDetail, TicketTone } from '@/types/tickets';
 
 type Props = {
     ticket: TicketDetail;
@@ -40,6 +42,20 @@ const fieldLabel = 'text-sm leading-5 font-normal text-muted-foreground';
 const control = 'h-11 rounded-md bg-card px-3 text-sm shadow-none';
 
 const cardHeading = 'text-base leading-5 font-medium';
+
+const approvalTone = (status: string): TicketTone =>
+    status === 'approved'
+        ? 'success'
+        : status === 'rejected'
+          ? 'danger'
+          : 'warning';
+
+const approvalLabel = (status: string): string =>
+    status === 'approved'
+        ? 'Disetujui'
+        : status === 'rejected'
+          ? 'Ditolak'
+          : 'Menunggu';
 
 export default function TicketShow({ ticket }: Props) {
     const dateFormatter = new Intl.DateTimeFormat('id-ID', {
@@ -68,6 +84,25 @@ export default function TicketShow({ ticket }: Props) {
     const assetForm = useForm({
         asset_id: ticket.assetOptions[0]?.value ?? '',
     });
+    const approvalForm = useForm({ decision: 'approve', note: '' });
+
+    const convertible = ticket.purchaseItems.filter(
+        (item) => item.assetCode === null,
+    );
+    const convertForm = useForm({
+        item: String(convertible[0]?.id ?? ''),
+        code: '',
+        asset_category_id: ticket.convertOptions?.categories[0]?.value ?? '',
+        location_id: '',
+        holder_user_id: '',
+    });
+
+    const currency = (value: number) =>
+        new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        }).format(value);
 
     const metadata: Array<[string, string]> = [
         ['Jenis', ticket.type],
@@ -129,6 +164,28 @@ export default function TicketShow({ ticket }: Props) {
                 preserveScroll: true,
                 onSuccess: () => parentForm.reset(),
             },
+        );
+    };
+
+    const decide = (decision: 'approve' | 'reject') => {
+        approvalForm.transform((data) => ({ ...data, decision }));
+        approvalForm.post(
+            TicketApprovalController.update.url({ ticket: ticket.code }),
+            {
+                preserveScroll: true,
+                onSuccess: () => approvalForm.reset('note'),
+            },
+        );
+    };
+
+    const submitConvert = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        convertForm.post(
+            PurchaseItemController.convert.url({
+                ticket: ticket.code,
+                item: Number(convertForm.data.item),
+            }),
+            { preserveScroll: true },
         );
     };
 
@@ -537,6 +594,357 @@ export default function TicketShow({ ticket }: Props) {
                                     </form>
                                 )}
                         </section>
+
+                        {ticket.approvals.length > 0 && (
+                            <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                                <h2 className={cardHeading}>Approval</h2>
+
+                                <ol className="grid gap-3">
+                                    {ticket.approvals.map((approval) => (
+                                        <li
+                                            key={approval.id}
+                                            className="grid gap-1"
+                                        >
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <p className="text-sm font-medium">
+                                                    Langkah {approval.sequence}
+                                                    {approval.division
+                                                        ? ` · ${approval.division}`
+                                                        : ''}
+                                                </p>
+                                                <TicketBadge
+                                                    tone={approvalTone(
+                                                        approval.status,
+                                                    )}
+                                                >
+                                                    {approvalLabel(
+                                                        approval.status,
+                                                    )}
+                                                </TicketBadge>
+                                            </div>
+                                            <p className="text-sm leading-5 text-muted-foreground">
+                                                {approval.approver ??
+                                                    'Belum ada approver'}
+                                                {approval.decidedAt
+                                                    ? ` · ${formatDate(approval.decidedAt)}`
+                                                    : ''}
+                                            </p>
+                                            {approval.note && (
+                                                <p className="text-sm leading-5">
+                                                    {approval.note}
+                                                </p>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ol>
+
+                                {ticket.permissions.approve && (
+                                    <form
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            decide('approve');
+                                        }}
+                                        className="grid gap-3 border-t border-border pt-3"
+                                    >
+                                        <div className="grid gap-1">
+                                            <Label
+                                                htmlFor="approval-note"
+                                                className={fieldLabel}
+                                            >
+                                                Catatan keputusan
+                                            </Label>
+                                            <textarea
+                                                id="approval-note"
+                                                value={approvalForm.data.note}
+                                                onChange={(event) =>
+                                                    approvalForm.setData(
+                                                        'note',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                rows={3}
+                                                placeholder="Catatan wajib saat menolak pengajuan"
+                                                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                            />
+                                            <InputError
+                                                message={
+                                                    approvalForm.errors.note
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    approvalForm.errors.decision
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    approvalForm.processing
+                                                }
+                                                className="h-11 rounded-md px-4"
+                                            >
+                                                Setujui
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                disabled={
+                                                    approvalForm.processing
+                                                }
+                                                onClick={() => decide('reject')}
+                                                className="h-11 rounded-md px-4"
+                                            >
+                                                Tolak
+                                            </Button>
+                                        </div>
+                                    </form>
+                                )}
+                            </section>
+                        )}
+
+                        {ticket.purchaseItems.length > 0 && (
+                            <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                                <h2 className={cardHeading}>Item pembelian</h2>
+
+                                <ul className="grid gap-2">
+                                    {ticket.purchaseItems.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="grid gap-0.5"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <p className="text-sm font-medium">
+                                                    {item.name}
+                                                </p>
+                                                <p className="text-sm">
+                                                    {currency(item.total)}
+                                                </p>
+                                            </div>
+                                            <p className="text-sm leading-5 text-muted-foreground">
+                                                {item.quantity} ×{' '}
+                                                {currency(item.unitPrice)}
+                                                {item.vendor
+                                                    ? ` · ${item.vendor}`
+                                                    : ''}
+                                            </p>
+                                            {item.assetCode && (
+                                                <Link
+                                                    href={assetShow(
+                                                        item.assetCode,
+                                                    )}
+                                                    className="font-mono text-sm text-primary hover:underline"
+                                                >
+                                                    {item.assetCode}
+                                                </Link>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                <p className="border-t border-border pt-2 text-sm font-medium">
+                                    Total {currency(ticket.purchaseTotal)}
+                                </p>
+
+                                {ticket.permissions.convert &&
+                                    ticket.convertOptions !== null &&
+                                    convertible.length > 0 && (
+                                        <form
+                                            onSubmit={submitConvert}
+                                            className="grid gap-3 border-t border-border pt-3"
+                                        >
+                                            <p className="text-sm leading-5 font-medium">
+                                                Konversi item menjadi aset
+                                            </p>
+
+                                            <Select
+                                                value={convertForm.data.item}
+                                                onValueChange={(value) =>
+                                                    convertForm.setData(
+                                                        'item',
+                                                        value,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    aria-label="Item"
+                                                    className={control}
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {convertible.map((item) => (
+                                                        <SelectItem
+                                                            key={item.id}
+                                                            value={String(
+                                                                item.id,
+                                                            )}
+                                                        >
+                                                            {item.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+
+                                            <Input
+                                                value={convertForm.data.code}
+                                                onChange={(event) =>
+                                                    convertForm.setData(
+                                                        'code',
+                                                        event.target.value.toUpperCase(),
+                                                    )
+                                                }
+                                                placeholder="Kode aset, misalnya AST-0012"
+                                                aria-label="Kode aset"
+                                                className={control}
+                                            />
+                                            <InputError
+                                                message={
+                                                    convertForm.errors.code
+                                                }
+                                            />
+
+                                            <Select
+                                                value={
+                                                    convertForm.data
+                                                        .asset_category_id
+                                                }
+                                                onValueChange={(value) =>
+                                                    convertForm.setData(
+                                                        'asset_category_id',
+                                                        value,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    aria-label="Kategori"
+                                                    className={control}
+                                                >
+                                                    <SelectValue placeholder="Kategori" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {ticket.convertOptions.categories.map(
+                                                        (category) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    category.value
+                                                                }
+                                                                value={
+                                                                    category.value
+                                                                }
+                                                            >
+                                                                {category.label}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                            <InputError
+                                                message={
+                                                    convertForm.errors
+                                                        .asset_category_id
+                                                }
+                                            />
+
+                                            <Select
+                                                value={
+                                                    convertForm.data
+                                                        .location_id || 'none'
+                                                }
+                                                onValueChange={(value) =>
+                                                    convertForm.setData(
+                                                        'location_id',
+                                                        value === 'none'
+                                                            ? ''
+                                                            : value,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    aria-label="Lokasi"
+                                                    className={control}
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">
+                                                        Tanpa lokasi
+                                                    </SelectItem>
+                                                    {ticket.convertOptions.locations.map(
+                                                        (location) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    location.value
+                                                                }
+                                                                value={
+                                                                    location.value
+                                                                }
+                                                            >
+                                                                {location.label}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+
+                                            <Select
+                                                value={
+                                                    convertForm.data
+                                                        .holder_user_id ||
+                                                    'none'
+                                                }
+                                                onValueChange={(value) =>
+                                                    convertForm.setData(
+                                                        'holder_user_id',
+                                                        value === 'none'
+                                                            ? ''
+                                                            : value,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    aria-label="Pemegang"
+                                                    className={control}
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">
+                                                        Tanpa pemegang
+                                                    </SelectItem>
+                                                    {ticket.convertOptions.holders.map(
+                                                        (holder) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    holder.value
+                                                                }
+                                                                value={
+                                                                    holder.value
+                                                                }
+                                                            >
+                                                                {holder.label}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+
+                                            <Button
+                                                type="submit"
+                                                variant="secondary"
+                                                disabled={
+                                                    convertForm.processing
+                                                }
+                                                className="h-11 justify-self-start rounded-md px-4"
+                                            >
+                                                Konversi ke aset
+                                            </Button>
+                                        </form>
+                                    )}
+                            </section>
+                        )}
 
                         {ticket.permissions.assign && (
                             <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">

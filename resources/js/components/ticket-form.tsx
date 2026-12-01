@@ -29,6 +29,7 @@ type TicketFormData = {
     location_id: string;
     asset_id: string;
     data: Record<string, string>;
+    items: PurchaseItemInput[];
     attachments: File[];
 };
 
@@ -37,11 +38,21 @@ type EditTicket = {
     title: string;
     description: string;
     type: string;
+    slug: string;
     status: string;
     priority: string;
     dueAt: string | null;
     data: Record<string, string>;
     fields: TicketField[];
+    items?: PurchaseItemInput[];
+};
+
+type PurchaseItemInput = {
+    name: string;
+    quantity: string;
+    unit_price: string;
+    vendor: string;
+    notes: string;
 };
 
 type Props = {
@@ -72,6 +83,48 @@ export function TicketForm({
     const selectedType = types.find((type) => String(type.id) === typeId);
     const fields = isEdit ? ticket.fields : (selectedType?.fields ?? []);
     const isSarana = !isEdit && selectedType?.slug === 'sarana';
+    const isPurchase = isEdit
+        ? ticket.slug === 'purchase'
+        : selectedType?.slug === 'purchase';
+
+    const priceFormatter = new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    });
+
+    const changeItem = (
+        index: number,
+        field: keyof PurchaseItemInput,
+        value: string,
+    ) => {
+        form.setData(
+            'items',
+            form.data.items.map((item, position) =>
+                position === index ? { ...item, [field]: value } : item,
+            ),
+        );
+    };
+
+    const addItem = () => {
+        form.setData('items', [
+            ...form.data.items,
+            {
+                name: '',
+                quantity: '1',
+                unit_price: '',
+                vendor: '',
+                notes: '',
+            },
+        ]);
+    };
+
+    const removeItem = (index: number) => {
+        form.setData(
+            'items',
+            form.data.items.filter((_, position) => position !== index),
+        );
+    };
 
     const form = useForm<TicketFormData>({
         ticket_type_id: typeId,
@@ -82,10 +135,17 @@ export function TicketForm({
         location_id: '',
         asset_id: '',
         data: ticket?.data ?? {},
+        items: ticket?.items ?? [],
         attachments: [],
     });
 
     const errors = form.errors as Record<string, string>;
+
+    const purchaseTotal = form.data.items.reduce(
+        (sum, item) =>
+            sum + Number(item.quantity || 0) * Number(item.unit_price || 0),
+        0,
+    );
 
     const changeType = (value: string) => {
         setTypeId(value);
@@ -392,6 +452,153 @@ export function TicketForm({
                             </div>
                         );
                     })}
+                </fieldset>
+            )}
+
+            {isPurchase && (
+                <fieldset className="grid gap-3">
+                    <legend className="text-sm leading-5 font-medium">
+                        Item pembelian
+                    </legend>
+
+                    {form.data.items.length === 0 ? (
+                        <p className="text-sm leading-5 text-muted-foreground">
+                            Belum ada item. Tambahkan baris item yang akan
+                            dibeli beserta jumlah dan harganya.
+                        </p>
+                    ) : (
+                        <ul className="grid gap-3">
+                            {form.data.items.map((item, index) => (
+                                <li
+                                    key={index}
+                                    className="grid gap-2 rounded-xl border border-border p-3"
+                                >
+                                    <div className="grid gap-2 md:grid-cols-[2fr_0.6fr_1fr]">
+                                        <div className="grid gap-1">
+                                            <Label
+                                                htmlFor={`item-name-${index}`}
+                                                className={fieldLabel}
+                                            >
+                                                Nama item
+                                            </Label>
+                                            <Input
+                                                id={`item-name-${index}`}
+                                                value={item.name}
+                                                onChange={(event) =>
+                                                    changeItem(
+                                                        index,
+                                                        'name',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className={inputControl}
+                                            />
+                                        </div>
+                                        <div className="grid gap-1">
+                                            <Label
+                                                htmlFor={`item-qty-${index}`}
+                                                className={fieldLabel}
+                                            >
+                                                Qty
+                                            </Label>
+                                            <Input
+                                                id={`item-qty-${index}`}
+                                                type="number"
+                                                min="1"
+                                                value={item.quantity}
+                                                onChange={(event) =>
+                                                    changeItem(
+                                                        index,
+                                                        'quantity',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className={inputControl}
+                                            />
+                                        </div>
+                                        <div className="grid gap-1">
+                                            <Label
+                                                htmlFor={`item-price-${index}`}
+                                                className={fieldLabel}
+                                            >
+                                                Harga satuan
+                                            </Label>
+                                            <Input
+                                                id={`item-price-${index}`}
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={item.unit_price}
+                                                onChange={(event) =>
+                                                    changeItem(
+                                                        index,
+                                                        'unit_price',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className={inputControl}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-2 md:grid-cols-[2fr_auto] md:items-end">
+                                        <div className="grid gap-1">
+                                            <Label
+                                                htmlFor={`item-vendor-${index}`}
+                                                className={fieldLabel}
+                                            >
+                                                Vendor
+                                            </Label>
+                                            <Input
+                                                id={`item-vendor-${index}`}
+                                                value={item.vendor}
+                                                onChange={(event) =>
+                                                    changeItem(
+                                                        index,
+                                                        'vendor',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className={inputControl}
+                                            />
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            className="h-11 rounded-md px-3"
+                                            onClick={() => removeItem(index)}
+                                        >
+                                            Hapus
+                                        </Button>
+                                    </div>
+
+                                    <p className="text-sm leading-5 text-muted-foreground">
+                                        Subtotal{' '}
+                                        {priceFormatter.format(
+                                            Number(item.quantity || 0) *
+                                                Number(item.unit_price || 0),
+                                        )}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            className="h-11 rounded-md px-4"
+                            onClick={addItem}
+                        >
+                            Tambah item
+                        </Button>
+                        <p className="text-sm leading-5 font-medium">
+                            Total {priceFormatter.format(purchaseTotal)}
+                        </p>
+                    </div>
+
+                    <InputError message={errors.items} />
                 </fieldset>
             )}
 

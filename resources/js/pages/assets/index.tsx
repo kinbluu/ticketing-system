@@ -218,7 +218,10 @@ export default function AssetIndex({
 
                     <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-4">
                         <div className="grid gap-1">
-                            <label htmlFor="asset-search" className={mutedLabel}>
+                            <label
+                                htmlFor="asset-search"
+                                className={mutedLabel}
+                            >
                                 Cari
                             </label>
                             <Input
@@ -234,7 +237,10 @@ export default function AssetIndex({
                         </div>
 
                         <div className="grid gap-1">
-                            <label htmlFor="asset-status" className={mutedLabel}>
+                            <label
+                                htmlFor="asset-status"
+                                className={mutedLabel}
+                            >
                                 Status
                             </label>
                             <Select

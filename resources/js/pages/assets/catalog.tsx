@@ -244,7 +244,9 @@ export default function AssetCatalog({
                                     Induk
                                 </Label>
                                 <Select
-                                    value={locationForm.data.parent_id || 'none'}
+                                    value={
+                                        locationForm.data.parent_id || 'none'
+                                    }
                                     onValueChange={(value) =>
                                         locationForm.setData(
                                             'parent_id',

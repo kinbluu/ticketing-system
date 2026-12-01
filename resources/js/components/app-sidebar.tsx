@@ -78,10 +78,10 @@ export function AppSidebar() {
                             : isAssets
                               ? 'Inventaris'
                               : isTickets
-                              ? isMyTickets
-                                  ? 'Tiket saya'
-                                  : 'Daftar tiket'
-                              : undefined
+                                ? isMyTickets
+                                    ? 'Tiket saya'
+                                    : 'Daftar tiket'
+                                : undefined
                     }
                 />
             </SidebarContent>

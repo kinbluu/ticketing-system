@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Tickets;
 
 use App\Enums\TicketPriority;
+use App\Http\Requests\Tickets\Concerns\ValidatesPurchaseItems;
 use App\Http\Requests\Tickets\Concerns\ValidatesTicketFields;
 use App\Models\Ticket;
 use App\Models\TicketType;
@@ -11,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class StoreTicketRequest extends FormRequest
 {
-    use ValidatesTicketFields;
+    use ValidatesPurchaseItems, ValidatesTicketFields;
 
     public function authorize(): bool
     {
@@ -43,6 +44,6 @@ class StoreTicketRequest extends FormRequest
 
         $rules['asset_id'] = ['nullable', 'integer', Rule::exists('assets', 'id')];
 
-        return $rules;
+        return [...$rules, ...$this->purchaseItemRules()];
     }
 }

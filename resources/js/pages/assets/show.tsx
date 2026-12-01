@@ -12,7 +12,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { catalog, destroy, edit, index, show } from '@/routes/assets';
+import { catalog, destroy, edit, index } from '@/routes/assets';
 import { show as ticketShow } from '@/routes/tickets';
 import type { AssetDetail } from '@/types/assets';
 
@@ -224,7 +224,10 @@ export default function AssetShow({ asset, permissions }: Props) {
                             ) : (
                                 <ul className="mt-3 grid gap-3">
                                     {asset.tickets.map((ticket) => (
-                                        <li key={ticket.code} className="grid gap-0.5">
+                                        <li
+                                            key={ticket.code}
+                                            className="grid gap-0.5"
+                                        >
                                             <Link
                                                 href={ticketShow(ticket.code)}
                                                 className="text-sm font-medium text-primary hover:underline"
@@ -252,7 +255,9 @@ export default function AssetShow({ asset, permissions }: Props) {
                                 <p className="mt-2 text-sm leading-5 text-muted-foreground">
                                     Dikonversi dari{' '}
                                     <Link
-                                        href={ticketShow(asset.sourceTicket.code)}
+                                        href={ticketShow(
+                                            asset.sourceTicket.code,
+                                        )}
                                         className="font-medium text-primary hover:underline"
                                     >
                                         {asset.sourceTicket.code}

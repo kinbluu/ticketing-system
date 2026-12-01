@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Assets\AssetOptions;
 use App\Actions\Assets\RecordAssetHistory;
 use App\Enums\AssetStatus;
 use App\Http\Requests\Assets\AssetRequest;
@@ -21,6 +22,8 @@ use Inertia\Response;
 
 class AssetController extends Controller
 {
+    public function __construct(private readonly AssetOptions $assetOptions) {}
+
     private const int PAGE_SIZE = 10;
 
     private const array SORTABLE = ['code', 'name', 'status', 'purchased_at', 'created_at'];
@@ -384,15 +387,7 @@ class AssetController extends Controller
      */
     private function categoryOptions(): array
     {
-        return AssetCategory::query()
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get()
-            ->map(fn (AssetCategory $category): array => [
-                'value' => (string) $category->id,
-                'label' => $category->name,
-            ])
-            ->all();
+        return $this->assetOptions->categories();
     }
 
     /**
@@ -400,16 +395,7 @@ class AssetController extends Controller
      */
     private function locationOptions(): array
     {
-        return Location::query()
-            ->with('parent.parent')
-            ->get()
-            ->map(fn (Location $location): array => [
-                'value' => (string) $location->id,
-                'label' => $location->path(),
-            ])
-            ->sortBy('label')
-            ->values()
-            ->all();
+        return $this->assetOptions->locations();
     }
 
     /**
@@ -418,24 +404,11 @@ class AssetController extends Controller
     private function formOptions(): array
     {
         return [
-            'categories' => $this->categoryOptions(),
-            'locations' => $this->locationOptions(),
-            'holders' => User::query()
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get()
-                ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => $user->name])
-                ->all(),
-            'divisions' => Division::query()
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Division $division): array => ['value' => (string) $division->id, 'label' => $division->name])
-                ->all(),
-            'statuses' => array_map(
-                fn (AssetStatus $case): array => ['value' => $case->value, 'label' => $case->label()],
-                AssetStatus::cases(),
-            ),
+            'categories' => $this->assetOptions->categories(),
+            'locations' => $this->assetOptions->locations(),
+            'holders' => $this->assetOptions->holders(),
+            'divisions' => $this->assetOptions->divisions(),
+            'statuses' => $this->assetOptions->statuses(),
         ];
     }
 }

@@ -2,7 +2,10 @@
 
 namespace App\Actions\Tickets;
 
+use App\Actions\Approvals\StartTicketApprovals;
 use App\Enums\TicketPriority;
+use App\Models\Status;
+use App\Models\StatusTransition;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use App\Models\User;
@@ -13,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 final class CreateTicket
 {
+    public function __construct(private readonly StartTicketApprovals $startTicketApprovals) {}
+
     /**
      * @param  array{title: string, description: string, priority: TicketPriority, due_at: CarbonInterface|null, data: array<string, mixed>}  $attributes
      * @param  array<int, UploadedFile>  $attachments
@@ -54,8 +59,41 @@ final class CreateTicket
                 ->withProperties(['status' => $status->name])
                 ->log('Tiket dibuat dengan status '.$status->name);
 
+            $this->startApprovals($ticket, $type, $status, $requester);
+
             return $ticket;
         });
+    }
+
+    /**
+     * Tiket yang jenisnya membutuhkan persetujuan langsung masuk ke status
+     * lanjutan berikutnya lalu membentuk baris approval (APR-01).
+     */
+    private function startApprovals(Ticket $ticket, TicketType $type, Status $status, User $requester): void
+    {
+        if (! $type->requires_approval) {
+            return;
+        }
+
+        $targetId = StatusTransition::query()
+            ->where('ticket_type_id', $type->id)
+            ->where('from_status_id', $status->id)
+            ->orderBy('id')
+            ->value('to_status_id');
+
+        if ($targetId !== null) {
+            $target = Status::query()->findOrFail($targetId);
+
+            $ticket->forceFill(['status_id' => $target->id])->save();
+
+            activity()
+                ->performedOn($ticket)
+                ->causedBy($requester)
+                ->withProperties(['from' => $status->name, 'to' => $target->name])
+                ->log('Status diubah dari '.$status->name.' ke '.$target->name);
+        }
+
+        $this->startTicketApprovals->handle($ticket->refresh());
     }
 
     private function nextCode(TicketType $type): string

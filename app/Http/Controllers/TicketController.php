@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Assets\AssetOptions;
 use App\Actions\Tickets\CreateTicket;
 use App\Enums\TicketCommentType;
 use App\Enums\TicketPriority;
@@ -12,6 +13,8 @@ use App\Models\Location;
 use App\Models\Status;
 use App\Models\Team;
 use App\Models\Ticket;
+use App\Models\TicketApproval;
+use App\Models\TicketPurchaseItem;
 use App\Models\TicketType;
 use App\Models\TicketTypeField;
 use App\Models\User;
@@ -25,6 +28,8 @@ use Spatie\Activitylog\Models\Activity;
 
 class TicketController extends Controller
 {
+    public function __construct(private readonly AssetOptions $assetOptions) {}
+
     private const int PAGE_SIZE = 3;
 
     private const string PRIORITY_ORDER = "CASE tickets.priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 WHEN 'critical' THEN 4 END";
@@ -66,6 +71,8 @@ class TicketController extends Controller
             array_values((array) $request->file('attachments', [])),
         );
 
+        $this->syncPurchaseItems($ticket, $request->input('items', []));
+
         if ($request->filled('asset_id')) {
             $ticket->assets()->sync([$request->integer('asset_id')]);
 
@@ -91,6 +98,7 @@ class TicketController extends Controller
             'parent.status', 'parent.type',
             'children.status', 'children.type',
             'assets.category', 'assets.location.parent.parent',
+            'purchaseItems', 'approvals.step.division', 'approvals.approver',
         ]);
 
         $canManage = Gate::allows('update', $ticket);
@@ -147,6 +155,8 @@ class TicketController extends Controller
                     'assign' => Gate::allows('assign', $ticket),
                     'internalNote' => Gate::allows('addInternalNote', $ticket),
                     'link' => Gate::allows('link', $ticket),
+                    'approve' => Gate::allows('approve', $ticket),
+                    'convert' => Gate::allows('convert', $ticket),
                 ],
                 'assets' => $ticket->assets->map(fn (Asset $asset): array => [
                     'code' => $asset->code,
@@ -157,6 +167,23 @@ class TicketController extends Controller
                     'statusValue' => $asset->status->value,
                 ])->all(),
                 'assetOptions' => $canManage ? $this->assetOptions() : [],
+                'approvals' => $this->approvalRows($ticket),
+                'purchaseItems' => $ticket->purchaseItems->map(fn (TicketPurchaseItem $item): array => [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'quantity' => $item->quantity,
+                    'unitPrice' => (float) $item->unit_price,
+                    'total' => $item->total,
+                    'vendor' => $item->vendor,
+                    'notes' => $item->notes,
+                    'assetCode' => $item->assets()->value('code'),
+                ])->all(),
+                'purchaseTotal' => (float) $ticket->purchaseItems->sum(fn (TicketPurchaseItem $item): float => $item->total),
+                'convertOptions' => Gate::allows('convert', $ticket) ? [
+                    'categories' => $this->assetOptions->categories(),
+                    'locations' => $this->assetOptions->locations(),
+                    'holders' => $this->assetOptions->holders(),
+                ] : null,
                 'location' => $this->ticketLocation($ticket),
                 'teams' => $canManage ? $this->teamOptions() : [],
                 'assignees' => $canManage ? $this->assigneeOptions() : [],
@@ -168,7 +195,7 @@ class TicketController extends Controller
     {
         Gate::authorize('update', $ticket);
 
-        $ticket->load(['type.fields', 'status']);
+        $ticket->load(['type.fields', 'status', 'purchaseItems']);
 
         return Inertia::render('tickets/edit', [
             'ticket' => [
@@ -176,11 +203,19 @@ class TicketController extends Controller
                 'title' => $ticket->title,
                 'description' => $ticket->description,
                 'type' => $ticket->type->name,
+                'slug' => $ticket->type->slug,
                 'status' => $ticket->status->name,
                 'priority' => $ticket->priority->value,
                 'dueAt' => $ticket->due_at?->format('Y-m-d\TH:i'),
                 'data' => $ticket->data ?? [],
                 'fields' => $this->fieldOptions($ticket->type),
+                'items' => $ticket->purchaseItems->map(fn (TicketPurchaseItem $item): array => [
+                    'name' => $item->name,
+                    'quantity' => (string) $item->quantity,
+                    'unit_price' => (string) $item->unit_price,
+                    'vendor' => $item->vendor,
+                    'notes' => $item->notes,
+                ])->all(),
             ],
             'priorities' => $this->priorityOptions(),
         ]);
@@ -198,6 +233,8 @@ class TicketController extends Controller
             'due_at' => $request->date('due_at'),
             'data' => $data === [] ? null : $data,
         ])->save();
+
+        $this->syncPurchaseItems($ticket, $request->input('items', []));
 
         activity()
             ->performedOn($ticket)
@@ -437,6 +474,55 @@ class TicketController extends Controller
             ->get()
             ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => $user->name])
             ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function approvalRows(Ticket $ticket): array
+    {
+        $activeId = $ticket->activeApproval()?->id;
+
+        return $ticket->approvals
+            ->sortBy(fn (TicketApproval $approval): int => $approval->step->sequence)
+            ->map(fn (TicketApproval $approval): array => [
+                'id' => $approval->id,
+                'sequence' => $approval->step->sequence,
+                'division' => $approval->step->division?->name,
+                'approver' => $approval->approver?->name,
+                'status' => $approval->status->value,
+                'note' => $approval->note,
+                'decidedAt' => $approval->decided_at?->toIso8601String(),
+                'active' => $approval->id === $activeId,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Item Purchase: permintaan terbaru menggantikan baris sebelumnya (PUR-01).
+     */
+    private function syncPurchaseItems(Ticket $ticket, mixed $items): void
+    {
+        if (! is_array($items)) {
+            return;
+        }
+
+        $ticket->purchaseItems()->delete();
+
+        foreach ($items as $item) {
+            if (! is_array($item) || trim((string) ($item['name'] ?? '')) === '') {
+                continue;
+            }
+
+            $ticket->purchaseItems()->create([
+                'name' => (string) $item['name'],
+                'quantity' => max(1, (int) ($item['quantity'] ?? 1)),
+                'unit_price' => max(0, (float) ($item['unit_price'] ?? 0)),
+                'vendor' => ($item['vendor'] ?? null) === '' ? null : ($item['vendor'] ?? null),
+                'notes' => ($item['notes'] ?? null) === '' ? null : ($item['notes'] ?? null),
+            ]);
+        }
     }
 
     /**

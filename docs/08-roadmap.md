@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 4 selesai. Fase 5 sedang dikerjakan.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 5 selesai. Fase 6 sedang dikerjakan.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -56,6 +56,17 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
+
+## Review approval linear dan Purchase fase 5
+
+- `TicketTypeSeeder` mengisi tiga langkah approval Purchase: relasi atasan requester, divisi Umum, lalu divisi Keuangan. `StartTicketApprovals` menentukan approver tiap langkah dari atasan atau kepala divisi (`APR-01`).
+- Tiket dengan `requires_approval` langsung masuk status lanjutan pertama saat dibuat, lalu baris `ticket_approvals` dibentuk. Hanya approver langkah aktif yang dapat memutuskan; `TicketPolicy@approve` memeriksa penugasan langkah aktif, bukan hanya peran.
+- Penolakan tanpa catatan gagal validasi. Penolakan dengan catatan menghentikan urutan, mengosongkan langkah aktif, dan memindahkan tiket ke transisi tertutup. Persetujuan terakhir memindahkan tiket ke transisi terbuka berikutnya, yaitu `Pembelian` (`APR-02`).
+- Item Purchase disimpan di `ticket_purchase_items` dengan qty, harga satuan, vendor, dan catatan. Total dihitung dari jumlah `qty × harga` dan ikut berubah saat item diperbarui (`PUR-01`).
+- Konversi item menjadi aset hanya tersedia pada status tiket tertutup (`Diterima`), membuat `assets` dengan `ticket_purchase_item_id`, harga, vendor, dan riwayat aset (`PUR-02`).
+- Halaman detail tiket menampilkan urutan approval beserta keputusan dan catatan, aksi setujui atau tolak pada langkah aktif, daftar item dengan total, dan form konversi ke aset. Form Purchase memakai pengulang item dengan subtotal dan total.
+- Verifikasi: 7 tes Pest baru untuk rantai approval, batas approver aktif, penolakan wajib catatan, status setelah semua langkah disetujui, item beserta total, konversi sebelum dan sesudah `Diterima`, dan jenis tanpa langkah approval. `php artisan test --compact --parallel` lulus 89 tes dengan 789 asersi, `vendor/bin/pint --dirty`, `npm run types:check`, `npx vp check` pada berkas yang berubah, dan `npm run build` lulus.
+- Belum dikerjakan pada fase ini: notifikasi approval, SLA, audit lintas modul, serta pemeriksaan Chromium yang digabung pada review akhir fase 3–7.
 
 ## Review tautan tiket-aset dan Sarana fase 4
 
