@@ -98,7 +98,6 @@ class TicketNotifier
     public function overdue(Ticket $ticket): void
     {
         $assignee = $ticket->assignee;
-        $recipients = collect([$assignee, $assignee?->supervisor]);
 
         $this->send([$assignee], new TicketNotification(
             kind: 'overdue',
@@ -107,14 +106,14 @@ class TicketNotifier
             message: $ticket->title.' sudah lewat tenggat SLA.',
         ));
 
-        $supervisor = $assignee?->supervisor;
+        $supervisor = $assignee->supervisor;
 
-        if ($supervisor !== null && $supervisor->id !== $assignee?->id) {
-            $this->send([$recipients->last()], new TicketNotification(
+        if ($supervisor instanceof User && $supervisor->id !== $assignee->id) {
+            $this->send([$supervisor], new TicketNotification(
                 kind: 'overdue',
                 ticketCode: $ticket->code,
                 title: 'Tiket tim melewati tenggat',
-                message: $ticket->title.' ditangani '.($assignee?->name ?? 'tim').' dan sudah lewat tenggat.',
+                message: $ticket->title.' ditangani '.$supervisor->name.' dan sudah lewat tenggat.',
             ));
         }
     }

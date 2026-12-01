@@ -10,6 +10,7 @@ type Props = {
     priorities: TicketPriorityOption[];
     locations: AssetOption[];
     assets: AssetOption[];
+    preset: { assetId: string; locationId: string };
 };
 
 export default function TicketCreate({
@@ -17,6 +18,7 @@ export default function TicketCreate({
     priorities,
     locations,
     assets,
+    preset,
 }: Props) {
     return (
         <>
@@ -39,6 +41,7 @@ export default function TicketCreate({
                         priorities={priorities}
                         locations={locations}
                         assets={assets}
+                        preset={preset}
                     />
                 </section>
             </div>

@@ -60,6 +60,7 @@ type Props = {
     types?: TicketTypeOption[];
     locations?: AssetOption[];
     assets?: AssetOption[];
+    preset?: { assetId: string; locationId: string };
     ticket?: EditTicket;
 };
 
@@ -74,12 +75,23 @@ export function TicketForm({
     types = [],
     locations = [],
     assets = [],
+    preset,
     ticket,
 }: Props) {
     const isEdit = ticket !== undefined;
-    const [typeId, setTypeId] = useState(
-        isEdit ? '' : String(types[0]?.id ?? ''),
-    );
+    const [typeId, setTypeId] = useState(() => {
+        if (isEdit) {
+            return '';
+        }
+
+        const sarana = types.find((type) => type.slug === 'sarana');
+
+        return String(
+            (preset?.assetId !== '' && sarana !== undefined
+                ? sarana.id
+                : types[0]?.id) ?? '',
+        );
+    });
     const selectedType = types.find((type) => String(type.id) === typeId);
     const fields = isEdit ? ticket.fields : (selectedType?.fields ?? []);
     const isSarana = !isEdit && selectedType?.slug === 'sarana';
@@ -132,8 +144,8 @@ export function TicketForm({
         description: ticket?.description ?? '',
         priority: ticket?.priority ?? 'medium',
         due_at: ticket?.dueAt ?? '',
-        location_id: '',
-        asset_id: '',
+        location_id: preset?.locationId ?? '',
+        asset_id: preset?.assetId ?? '',
         data: ticket?.data ?? {},
         items: ticket?.items ?? [],
         attachments: [],

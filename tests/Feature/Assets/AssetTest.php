@@ -112,7 +112,7 @@ test('sorting and pagination are driven by the query string', function () {
 
 test('the asset row shows the location path from the hierarchy', function () {
     $admin = User::factory()->admin()->create();
-    $building = Location::factory()->create(['name' => 'Gedung A']);
+    $building = Location::factory()->create(['name' => 'Gedung Utama']);
     $floor = Location::factory()->create(['name' => 'Lantai 1', 'parent_id' => $building->id]);
     $room = Location::factory()->create(['name' => 'Ruang 101', 'parent_id' => $floor->id]);
 
@@ -121,7 +121,7 @@ test('the asset row shows the location path from the hierarchy', function () {
     $this->actingAs($admin)
         ->get(route('assets.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('assets.0.location', 'Gedung A / Lantai 1 / Ruang 101')
+            ->where('assets.0.location', 'Gedung Utama / Lantai 1 / Ruang 101')
         );
 });
 

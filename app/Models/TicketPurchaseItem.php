@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $ticket_id
+ * @property string $name
+ * @property int $quantity
+ * @property string $unit_price
+ * @property string|null $vendor
+ * @property string|null $notes
+ * @property-read float $total
+ */
 #[Fillable(['ticket_id', 'name', 'quantity', 'unit_price', 'vendor', 'notes'])]
 class TicketPurchaseItem extends Model
 {

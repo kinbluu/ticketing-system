@@ -106,9 +106,9 @@ final class CreateTicket
             ->orderBy('id')
             ->value('to_status_id');
 
-        if ($targetId !== null) {
-            $target = Status::query()->findOrFail($targetId);
+        $target = $targetId === null ? null : Status::query()->whereKey($targetId)->first();
 
+        if ($target instanceof Status) {
             $ticket->forceFill(['status_id' => $target->id])->save();
 
             activity()

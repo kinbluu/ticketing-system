@@ -20,12 +20,16 @@ class SlaTargetController extends Controller
         $targets = SlaTarget::query()->get()->keyBy(fn (SlaTarget $target): string => $target->priority->value);
 
         return Inertia::render('settings/sla', [
-            'targets' => array_map(fn (TicketPriority $priority): array => [
-                'priority' => $priority->value,
-                'label' => $priority->label(),
-                'response_minutes' => $targets->get($priority->value)?->response_minutes ?? 0,
-                'resolution_minutes' => $targets->get($priority->value)?->resolution_minutes ?? 0,
-            ], TicketPriority::cases()),
+            'targets' => array_map(function (TicketPriority $priority) use ($targets): array {
+                $target = $targets->get($priority->value);
+
+                return [
+                    'priority' => $priority->value,
+                    'label' => $priority->label(),
+                    'response_minutes' => $target instanceof SlaTarget ? $target->response_minutes : 0,
+                    'resolution_minutes' => $target instanceof SlaTarget ? $target->resolution_minutes : 0,
+                ];
+            }, TicketPriority::cases()),
         ]);
     }
 

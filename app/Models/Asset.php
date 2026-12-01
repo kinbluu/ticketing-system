@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AssetStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
+/**
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property int $asset_category_id
+ * @property int|null $location_id
+ * @property int|null $holder_user_id
+ * @property int|null $holder_division_id
+ * @property AssetStatus $status
+ * @property CarbonInterface|null $purchased_at
+ * @property string|null $purchase_price
+ * @property string|null $vendor
+ * @property string|null $serial_number
+ * @property CarbonInterface|null $warranty_until
+ * @property string|null $notes
+ * @property int|null $ticket_purchase_item_id
+ * @property-read AssetCategory $category
+ * @property-read Location|null $location
+ * @property-read User|null $holderUser
+ * @property-read Division|null $holderDivision
+ */
 #[Fillable([
     'code', 'name', 'asset_category_id', 'location_id', 'holder_user_id', 'holder_division_id',
     'status', 'purchased_at', 'purchase_price', 'vendor', 'serial_number', 'warranty_until',

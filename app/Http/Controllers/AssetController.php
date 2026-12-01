@@ -186,6 +186,28 @@ class AssetController extends Controller
         ]);
     }
 
+    public function qr(Asset $asset): Response
+    {
+        Gate::authorize('view', $asset);
+
+        $asset->load('location.parent.parent');
+
+        return Inertia::render('assets/qr', [
+            'asset' => [
+                'code' => $asset->code,
+                'name' => $asset->name,
+                'location' => $asset->location?->path(),
+            ],
+        ]);
+    }
+
+    public function scan(): Response
+    {
+        Gate::authorize('viewAny', Asset::class);
+
+        return Inertia::render('assets/scan');
+    }
+
     public function edit(Asset $asset): Response
     {
         Gate::authorize('update', $asset);
@@ -306,9 +328,7 @@ class AssetController extends Controller
     private function display(Asset $asset, string $field): ?string
     {
         return match ($field) {
-            'asset_category_id' => $asset->asset_category_id === null
-                ? null
-                : AssetCategory::query()->find($asset->asset_category_id)?->name,
+            'asset_category_id' => AssetCategory::query()->find($asset->asset_category_id)?->name,
             'location_id' => $asset->location_id === null
                 ? null
                 : Location::query()->with('parent.parent')->find($asset->location_id)?->path(),
@@ -371,11 +391,13 @@ class AssetController extends Controller
     private function row(Asset $asset): array
     {
         return [
+            'id' => $asset->id,
             'code' => $asset->code,
             'name' => $asset->name,
+            'locationId' => $asset->location_id,
             'category' => $asset->category->name,
             'location' => $asset->location?->path(),
-            'holder' => $asset->holderUser?->name ?? $asset->holderDivision?->name,
+            'holder' => $asset->holderUser()->value('name') ?? $asset->holderDivision()->value('name'),
             'status' => $asset->status->label(),
             'statusValue' => $asset->status->value,
             'purchasedAt' => $asset->purchased_at?->toDateString(),

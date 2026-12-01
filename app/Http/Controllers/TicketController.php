@@ -44,13 +44,17 @@ class TicketController extends Controller
         return $this->listing($request, 'mine');
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('tickets/create', [
             'types' => $this->typeOptions(),
             'priorities' => $this->priorityOptions(),
             'locations' => $this->locationOptions(),
             'assets' => $this->assetOptions(),
+            'preset' => [
+                'assetId' => $request->filled('asset_id') ? (string) $request->integer('asset_id') : '',
+                'locationId' => $request->filled('location_id') ? (string) $request->integer('location_id') : '',
+            ],
         ]);
     }
 
@@ -398,11 +402,15 @@ class TicketController extends Controller
             ->get()
             ->filter(fn (Activity $activity): bool => $ticket->isStaffedBy($user)
                 || ! (bool) ($activity->properties['internal'] ?? false))
-            ->map(fn (Activity $activity): array => [
-                'time' => $activity->created_at?->toIso8601String(),
-                'text' => (string) $activity->description,
-                'actor' => $activity->causer?->name,
-            ])
+            ->map(function (Activity $activity): array {
+                $causer = $activity->causer;
+
+                return [
+                    'time' => $activity->created_at?->toIso8601String(),
+                    'text' => (string) $activity->description,
+                    'actor' => $causer instanceof User ? $causer->name : null,
+                ];
+            })
             ->all();
     }
 

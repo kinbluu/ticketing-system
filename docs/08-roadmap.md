@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 6 selesai. Fase 7 sedang dikerjakan.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 7 selesai dan siap ditinjau.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -56,6 +56,25 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
+
+## Review dashboard, laporan, dan QR aset fase 7
+
+- `DashboardController` menghitung agregat dari tiket dalam cakupan akses pengguna: jumlah per status, jenis, dan prioritas, rata-rata penyelesaian, tiket terlambat, beban kerja agent, dan tren tujuh hari. Ringkasan memakai grafik `@tanstack/charts` yang sudah ada dengan data dari server, beserta keadaan kosong saat belum ada tiket (`RPT-01`, `UI-02`).
+- `ReportController` menyediakan halaman laporan dengan filter jenis, status, tim, dan rentang tanggal, serta ekspor CSV memakai filter dan cakupan akses yang sama. Kolom dan definisi metrik dicatat pada `D-27` (`RPT-02`, `UI-01`).
+- Halaman `assets/qr` mencetak label QR berisi kode aset tanpa sidebar, dan `assets/scan` menyediakan pemindaian kamera lewat `html5-qrcode` beserta masukan kode manual. Lookup `assets/lookup` memeriksa izin baca sebelum mengembalikan tautan detail aset, dan pemanggilannya memakai TanStack Query. Tombol **Laporkan kerusakan** membuka form Sarana dengan aset dan lokasi terisi (`AST-05`, `UI-03`).
+- `UI-03` terpenuhi untuk polling notifikasi dan lookup hasil scan. Pemilihan aset, pengguna, dan lokasi pada form masih memakai pilihan yang dimuat dari props Inertia karena jumlah datanya kecil; pencarian asinkron menunggu keputusan paging katalog.
+- Verifikasi: 8 tes Pest baru untuk agregat dashboard per cakupan, filter laporan, CSV dengan filter dan cakupan, penjagaan tamu, halaman QR, halaman scan, dan lookup kode aset. `php artisan test --compact --parallel` lulus 109 tes dengan 938 asersi, `vendor/bin/pint --dirty`, `npm run types:check`, `npx vp check` pada 71 berkas frontend, dan `npm run build` lulus.
+
+## Verifikasi Chromium fase 3–7
+
+Diperiksa pada Chromium headless dengan aplikasi berjalan di `http://localhost:8000` dan data seeder (3 tiket, 6 aset, 5 akun).
+
+- Masuk sebagai `admin@helpdesk.test`: Ringkasan menampilkan 3 tiket terbuka, 0 terlambat, dan 0 selesai sesuai isi database, dengan tren tujuh hari serta beban kerja per assignee.
+- Inventaris menampilkan hierarki `Gedung Utama / Lantai 1 / Ruang 101` dan status tiap aset. Detail aset menampilkan QR, tombol **Cetak QR**, **Scan QR**, dan **Laporkan kerusakan**. Halaman `/assets/AST-0004/qr` tercetak tanpa sidebar.
+- Detail tiket `FAC-0001` menautkan `AST-0004` lewat form aset terkait, lalu transisi `Diverifikasi → Dikerjakan → Selesai` mengubah status aset menjadi `Aktif` dan menambah riwayat "Status: Dalam Perbaikan → Aktif · Admin Helpdesk · FAC-0001". Transisi yang tidak terdaftar ditolak server dengan pesan validasi.
+- Laporan menampilkan tiga tiket dengan filter; tautan **Unduh CSV** memakai filter yang sama. Pengaturan **Target SLA** menampilkan empat prioritas beserta nilai menit.
+- Scan QR: kamera tidak tersedia di Chromium headless, sehingga jalur yang diuji ialah masukan kode manual `ast-0002` yang membuka detail `AST-0002` setelah lookup.
+- Notifikasi in-app: setelah `php artisan queue:work --stop-when-empty` memproses antrean, akun agent menerima 3 notifikasi pada tabel `notifications`. Polling lonceng memakai TanStack Query dan panel menampilkan keadaan kosong untuk akun tanpa notifikasi.
 
 ## Review peran, notifikasi, SLA, dan audit fase 6
 

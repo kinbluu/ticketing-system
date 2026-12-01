@@ -7,6 +7,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $asset_id
+ * @property int|null $user_id
+ * @property int|null $ticket_id
+ * @property AssetStatus|null $from_status
+ * @property AssetStatus|null $to_status
+ * @property array<string, array{from: string|null, to: string|null}>|null $changes
+ * @property-read User|null $user
+ * @property-read Ticket|null $ticket
+ */
 #[Fillable(['asset_id', 'user_id', 'ticket_id', 'from_status', 'to_status', 'changes'])]
 class AssetHistory extends Model
 {

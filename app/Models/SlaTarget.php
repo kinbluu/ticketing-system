@@ -6,6 +6,12 @@ use App\Enums\TicketPriority;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $id
+ * @property TicketPriority $priority
+ * @property int $response_minutes
+ * @property int $resolution_minutes
+ */
 #[Fillable(['priority', 'response_minutes', 'resolution_minutes'])]
 class SlaTarget extends Model
 {

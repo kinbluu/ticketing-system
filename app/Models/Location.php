@@ -49,7 +49,7 @@ class Location extends Model
     }
 
     /**
-     * Nama lengkap dari akar sampai lokasi ini, misalnya "Gedung A / Lantai 2".
+     * Nama lengkap dari akar sampai lokasi ini, misalnya "Gedung Utama / Lantai 2".
      */
     public function path(): string
     {

@@ -9,6 +9,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $ticket_type_id
+ * @property string $name
+ * @property string|null $color
+ * @property bool $is_initial
+ * @property bool $is_closed
+ * @property int $sort_order
+ */
 #[Fillable(['ticket_type_id', 'name', 'color', 'is_initial', 'is_closed', 'sort_order'])]
 class Status extends Model
 {

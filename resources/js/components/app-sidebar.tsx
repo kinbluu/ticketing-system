@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    BarChart3,
     Boxes,
     Inbox,
     LayoutGrid,
@@ -23,6 +24,7 @@ import {
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { dashboard, logout } from '@/routes';
 import { index as assets } from '@/routes/assets';
+import { index as reports } from '@/routes/reports';
 import { edit } from '@/routes/profile';
 import { index as tickets, mine } from '@/routes/tickets';
 import type { NavItem } from '@/types';
@@ -32,6 +34,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Tiket saya', href: mine(), icon: Inbox },
     { title: 'Daftar tiket', href: tickets(), icon: Ticket },
     { title: 'Inventaris', href: assets(), icon: Boxes },
+    { title: 'Laporan', href: reports(), icon: BarChart3 },
     { title: 'Pengaturan', href: edit(), icon: SlidersHorizontal },
 ];
 
@@ -42,6 +45,7 @@ export function AppSidebar() {
     const isSettings = page.component.startsWith('settings/');
     const isTickets = page.component.startsWith('tickets/');
     const isAssets = page.component.startsWith('assets/');
+    const isReports = page.component.startsWith('reports/');
     const isMyTickets = page.url.startsWith('/tickets/mine');
     const closeMobileNavigation = () => setOpenMobile(false);
 
@@ -77,11 +81,13 @@ export function AppSidebar() {
                             ? 'Pengaturan'
                             : isAssets
                               ? 'Inventaris'
-                              : isTickets
-                                ? isMyTickets
-                                    ? 'Tiket saya'
-                                    : 'Daftar tiket'
-                                : undefined
+                              : isReports
+                                ? 'Laporan'
+                                : isTickets
+                                  ? isMyTickets
+                                      ? 'Tiket saya'
+                                      : 'Daftar tiket'
+                                  : undefined
                     }
                 />
             </SidebarContent>

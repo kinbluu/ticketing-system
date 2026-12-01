@@ -9,7 +9,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('the catalog lists categories and locations with their hierarchy', function () {
     $admin = User::factory()->admin()->create();
     $category = AssetCategory::factory()->create(['name' => 'Elektronik']);
-    $building = Location::factory()->create(['name' => 'Gedung A']);
+    $building = Location::factory()->create(['name' => 'Gedung Utama']);
     $floor = Location::factory()->create(['name' => 'Lantai 1', 'parent_id' => $building->id]);
     Asset::factory()->create(['asset_category_id' => $category->id, 'location_id' => $floor->id]);
 
@@ -22,13 +22,13 @@ test('the catalog lists categories and locations with their hierarchy', function
             ->where('categories.0.name', 'Elektronik')
             ->where('categories.0.assetCount', 1)
             ->has('locations', 2)
-            ->where('locations.1.path', 'Gedung A / Lantai 1')
+            ->where('locations.1.path', 'Gedung Utama / Lantai 1')
         );
 });
 
 test('an admin adds a category and a nested location', function () {
     $admin = User::factory()->admin()->create();
-    $building = Location::factory()->create(['name' => 'Gedung A']);
+    $building = Location::factory()->create(['name' => 'Gedung Utama']);
 
     $this->actingAs($admin)
         ->post(route('assets.categories.store'), ['name' => 'Kendaraan'])
@@ -42,20 +42,20 @@ test('an admin adds a category and a nested location', function () {
 
     $floor = Location::query()->where('name', 'Lantai 2')->firstOrFail();
     expect($floor->parent_id)->toBe($building->id)
-        ->and($floor->path())->toBe('Gedung A / Lantai 2');
+        ->and($floor->path())->toBe('Gedung Utama / Lantai 2');
 });
 
 test('a location parent may not be itself or its own descendant', function () {
     $admin = User::factory()->admin()->create();
-    $building = Location::factory()->create(['name' => 'Gedung A']);
+    $building = Location::factory()->create(['name' => 'Gedung Utama']);
     $floor = Location::factory()->create(['name' => 'Lantai 1', 'parent_id' => $building->id]);
 
     $this->actingAs($admin)
-        ->patch(route('assets.locations.update', $building->id), ['name' => 'Gedung A', 'parent_id' => $building->id])
+        ->patch(route('assets.locations.update', $building->id), ['name' => 'Gedung Utama', 'parent_id' => $building->id])
         ->assertSessionHasErrors('parent_id');
 
     $this->actingAs($admin)
-        ->patch(route('assets.locations.update', $building->id), ['name' => 'Gedung A', 'parent_id' => $floor->id])
+        ->patch(route('assets.locations.update', $building->id), ['name' => 'Gedung Utama', 'parent_id' => $floor->id])
         ->assertSessionHasErrors('parent_id');
 });
 

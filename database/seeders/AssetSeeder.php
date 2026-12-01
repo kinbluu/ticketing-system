@@ -48,10 +48,11 @@ class AssetSeeder extends Seeder
     private function locations(): array
     {
         $tree = [
-            'Gedung A' => ['Lantai 1' => ['Ruang 101', 'Ruang 102']],
+            'Gedung Utama' => ['Lantai 1' => ['Ruang 101', 'Ruang 102']],
             'Gedung B' => ['Lantai 2' => ['Ruang 201']],
         ];
 
+        /** @var array<string, Location> $created */
         $created = [];
 
         foreach ($tree as $building => $floors) {

@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, QrCode, Trash2 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 
 import { AssetStatusBadge } from '@/components/asset-badge';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,8 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { catalog, destroy, edit, index } from '@/routes/assets';
-import { show as ticketShow } from '@/routes/tickets';
+import { catalog, destroy, edit, index, qr, scan } from '@/routes/assets';
+import { create as ticketCreate, show as ticketShow } from '@/routes/tickets';
 import type { AssetDetail } from '@/types/assets';
 
 type Props = {
@@ -111,6 +112,24 @@ export default function AssetShow({ asset, permissions }: Props) {
                                 <Link href={catalog()}>Katalog</Link>
                             </Button>
                         )}
+                        <Button
+                            variant="secondary"
+                            className="h-11 rounded-md px-4 ring-1 ring-foreground/10 ring-inset"
+                            asChild
+                        >
+                            <Link
+                                href={ticketCreate({
+                                    query: {
+                                        asset_id: asset.id,
+                                        ...(asset.locationId
+                                            ? { location_id: asset.locationId }
+                                            : {}),
+                                    },
+                                })}
+                            >
+                                Laporkan kerusakan
+                            </Link>
+                        </Button>
                         {permissions.update && (
                             <Button className="h-11 rounded-md px-4" asChild>
                                 <Link href={edit(asset.code)}>
@@ -214,6 +233,43 @@ export default function AssetShow({ asset, permissions }: Props) {
                                 />
                             </section>
                         )}
+
+                        <section className="grid gap-3 rounded-2xl p-5 helpdesk-surface md:p-6">
+                            <div className="flex items-center justify-between gap-2">
+                                <h2 className={cardHeading}>QR aset</h2>
+                                <QrCode
+                                    aria-hidden="true"
+                                    className="size-5 text-muted-foreground"
+                                />
+                            </div>
+                            <div className="grid justify-items-center gap-2 rounded-xl bg-white p-4">
+                                <QRCodeSVG
+                                    value={asset.code}
+                                    size={148}
+                                    level="M"
+                                    marginSize={2}
+                                />
+                                <p className="font-mono text-sm text-black">
+                                    {asset.code}
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    variant="secondary"
+                                    className="h-10 rounded-md px-3"
+                                    asChild
+                                >
+                                    <Link href={qr(asset.code)}>Cetak QR</Link>
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    className="h-10 rounded-md px-3"
+                                    asChild
+                                >
+                                    <Link href={scan()}>Scan QR</Link>
+                                </Button>
+                            </div>
+                        </section>
 
                         <section className="rounded-2xl p-5 helpdesk-surface md:p-6">
                             <h2 className={cardHeading}>Tiket terkait</h2>

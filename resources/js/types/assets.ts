@@ -4,7 +4,9 @@ export type AssetOption = {
 };
 
 export type AssetRow = {
+    id: number;
     code: string;
+    locationId: number | null;
     name: string;
     category: string;
     location: string | null;

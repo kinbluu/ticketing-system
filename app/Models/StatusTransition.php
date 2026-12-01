@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $ticket_type_id
+ * @property int $from_status_id
+ * @property int $to_status_id
+ * @property AssetStatus|null $asset_status
+ * @property-read Status $toStatus
+ */
 #[Fillable(['ticket_type_id', 'from_status_id', 'to_status_id', 'asset_status'])]
 class StatusTransition extends Model
 {
