@@ -8,11 +8,15 @@ use App\Models\Status;
 use App\Models\StatusTransition;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\TicketNotifier;
 use Illuminate\Support\Facades\DB;
 
 final class TransitionTicket
 {
-    public function __construct(private readonly RecordAssetHistory $recordAssetHistory) {}
+    public function __construct(
+        private readonly RecordAssetHistory $recordAssetHistory,
+        private readonly TicketNotifier $notifier,
+    ) {}
 
     public function handle(Ticket $ticket, Status $status, User $actor): void
     {
@@ -38,6 +42,8 @@ final class TransitionTicket
 
             $this->applyAssetStatus($ticket, $transition?->asset_status, $actor);
         });
+
+        $this->notifier->statusChanged($ticket->refresh(), $actor);
     }
 
     /**

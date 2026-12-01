@@ -7,6 +7,7 @@ use App\Enums\TicketApprovalStatus;
 use App\Models\Status;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\TicketNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class DecideTicketApproval
 {
-    public function __construct(private readonly TransitionTicket $transitionTicket) {}
+    public function __construct(
+        private readonly TransitionTicket $transitionTicket,
+        private readonly TicketNotifier $notifier,
+    ) {}
 
     public function handle(Ticket $ticket, User $actor, bool $approve, ?string $note): void
     {
@@ -47,15 +51,19 @@ final class DecideTicketApproval
 
             if (! $approve) {
                 $this->moveTo($ticket, $actor, closed: true);
+                $this->notifier->approvalDecided($ticket->refresh(), false);
 
                 return;
             }
 
             if ($ticket->approvals()->where('status', TicketApprovalStatus::Pending)->exists()) {
+                $this->notifier->approvalRequested($ticket->refresh());
+
                 return;
             }
 
             $this->moveTo($ticket, $actor, closed: false);
+            $this->notifier->approvalDecided($ticket->refresh(), true);
         });
     }
 

@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 5 selesai. Fase 6 sedang dikerjakan.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 6 selesai. Fase 7 sedang dikerjakan.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -56,6 +56,17 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
+
+## Review peran, notifikasi, SLA, dan audit fase 6
+
+- `TicketNotification` mengirim kanal `database` dan `mail` melalui antrean. Penerima mengikuti peristiwa: tiket baru ke staf tim, assignment ke assignee baru, perubahan status ke requester dan assignee, komentar publik ke peserta, catatan internal hanya ke staf tim, permintaan approval ke approver langkah aktif, keputusan approval ke requester, dan keterlambatan ke assignee serta supervisornya (`NTF-01`).
+- `tickets:check-overdue` berjalan setiap lima belas menit lewat `routes/console.php`, menandai `tickets.sla_notified_at` agar tidak mengirim ulang, dan melewati tiket dengan status tertutup (`SLA-02`).
+- Admin mengatur target respons dan penyelesaian pada `settings/sla`. `SlaTargetSeeder` mengisi nilai awal, dan tiket baru memakai target penyelesaian prioritasnya sebagai `due_at` bila pengguna tidak mengisi tenggat (`SLA-01`).
+- Notifikasi in-app tampil pada lonceng di header shell dengan polling 30 detik lewat TanStack Query dan aksi tandai dibaca (`UI-03`). Toast singkat memakai `goey-toast` menggantikan `sonner` dengan pemetaan variabel `--gooey-*` ke token tema (`D-17`).
+- Timeline tiket memuat aktor, waktu, dan aksi. Perubahan aset tetap tercatat di `activity_log` dan `asset_histories` (`AUD-01`).
+- Cakupan akses diperiksa ulang lewat tes kebijakan: requester tidak dapat menyentuh aksi staf, approver hanya langkah aktifnya, dan katalog aset hanya untuk admin (`ACC-01` sampai `ACC-03`).
+- Verifikasi: 12 tes Pest baru untuk penerima tiap peristiwa notifikasi, catatan internal, keputusan approval, keterlambatan sekali kirim, tiket tertutup, target SLA oleh admin, tenggat dari target, tenggat manual, dan indikator SLA. `php artisan test --compact --parallel` lulus 101 tes dengan 839 asersi, `vendor/bin/pint --dirty`, `npm run types:check`, `npx vp check` pada berkas yang berubah, dan `npm run build` lulus.
+- Belum dikerjakan pada fase ini: agregat dashboard, laporan CSV, QR aset, dan pemeriksaan Chromium yang digabung pada review akhir fase 3–7.
 
 ## Review approval linear dan Purchase fase 5
 

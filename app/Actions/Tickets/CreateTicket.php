@@ -4,11 +4,13 @@ namespace App\Actions\Tickets;
 
 use App\Actions\Approvals\StartTicketApprovals;
 use App\Enums\TicketPriority;
+use App\Models\SlaTarget;
 use App\Models\Status;
 use App\Models\StatusTransition;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use App\Models\User;
+use App\Notifications\TicketNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 final class CreateTicket
 {
-    public function __construct(private readonly StartTicketApprovals $startTicketApprovals) {}
+    public function __construct(
+        private readonly StartTicketApprovals $startTicketApprovals,
+        private readonly TicketNotifier $notifier,
+    ) {}
 
     /**
      * @param  array{title: string, description: string, priority: TicketPriority, due_at: CarbonInterface|null, data: array<string, mixed>}  $attributes
@@ -24,7 +29,7 @@ final class CreateTicket
      */
     public function handle(User $requester, TicketType $type, array $attributes, array $attachments = []): Ticket
     {
-        return DB::transaction(function () use ($requester, $type, $attributes, $attachments): Ticket {
+        $ticket = DB::transaction(function () use ($requester, $type, $attributes, $attachments): Ticket {
             $type = TicketType::query()->lockForUpdate()->findOrFail($type->id);
             $status = $type->initialStatus();
 
@@ -43,7 +48,7 @@ final class CreateTicket
                 'title' => $attributes['title'],
                 'description' => $attributes['description'],
                 'priority' => $attributes['priority'],
-                'due_at' => $attributes['due_at'],
+                'due_at' => $attributes['due_at'] ?? $this->dueAtFor($attributes['priority']),
                 'data' => $attributes['data'] === [] ? null : $attributes['data'],
             ]);
 
@@ -63,6 +68,26 @@ final class CreateTicket
 
             return $ticket;
         });
+
+        $this->notifier->created($ticket);
+
+        if ($ticket->type->requires_approval) {
+            $this->notifier->approvalRequested($ticket->refresh());
+        }
+
+        return $ticket;
+    }
+
+    /**
+     * Tenggat awal mengikuti target penyelesaian prioritas pada tabel SLA (SLA-01).
+     */
+    private function dueAtFor(TicketPriority $priority): ?CarbonInterface
+    {
+        $minutes = SlaTarget::query()
+            ->where('priority', $priority->value)
+            ->value('resolution_minutes');
+
+        return $minutes === null ? null : now()->addMinutes((int) $minutes);
     }
 
     /**

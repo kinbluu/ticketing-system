@@ -61,6 +61,7 @@ export type TicketComment = {
 export type TicketHistoryEntry = {
     time: string;
     text: string;
+    actor: string | null;
 };
 
 export type TicketAttachment = {

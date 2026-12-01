@@ -386,12 +386,13 @@ class TicketController extends Controller
     }
 
     /**
-     * @return array<int, array{time: string, text: string}>
+     * @return array<int, array{time: string, text: string, actor: string|null}>
      */
     private function history(Ticket $ticket, User $user): array
     {
         return Activity::query()
             ->forSubject($ticket)
+            ->with('causer')
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
@@ -400,6 +401,7 @@ class TicketController extends Controller
             ->map(fn (Activity $activity): array => [
                 'time' => $activity->created_at?->toIso8601String(),
                 'text' => (string) $activity->description,
+                'actor' => $activity->causer?->name,
             ])
             ->all();
     }

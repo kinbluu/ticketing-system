@@ -424,6 +424,9 @@ export default function TicketShow({ ticket }: Props) {
                                             </span>
                                             {' · '}
                                             {entry.text}
+                                            {entry.actor
+                                                ? ` · ${entry.actor}`
+                                                : ''}
                                         </li>
                                     ))}
                                 </ul>

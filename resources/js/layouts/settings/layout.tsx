@@ -1,11 +1,18 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, Monitor, ShieldCheck, UserRound } from 'lucide-react';
+import {
+    ChevronRight,
+    Monitor,
+    ShieldCheck,
+    Timer,
+    UserRound,
+} from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editSla } from '@/routes/sla';
 
 const settings = {
     'settings/profile': {
@@ -27,6 +34,13 @@ const settings = {
         href: editAppearance(),
         icon: Monitor,
     },
+    'settings/sla': {
+        title: 'Target SLA',
+        description:
+            'Atur target respons dan penyelesaian untuk tiap prioritas.',
+        href: editSla(),
+        icon: Timer,
+    },
 };
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
@@ -37,6 +51,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const initials = useInitials();
     const current = settings[component as keyof typeof settings];
     const isProfile = component === 'settings/profile';
+    const isAdmin = String(auth.user.role) === 'admin';
+    const entries = Object.entries(settings).filter(
+        ([page]) => page !== 'settings/sla' || isAdmin,
+    );
 
     return (
         <div className="mx-auto grid w-full max-w-[1200px] gap-6 md:px-2">
@@ -85,7 +103,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             <h2 className="mb-1 text-base leading-6">
                                 Pengaturan akun
                             </h2>
-                            {Object.entries(settings).map(
+                            {entries.map(
                                 ([page, { title, href, icon: Icon }]) => (
                                     <Link
                                         key={page}

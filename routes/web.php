@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssetCatalogController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetPhotoController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PurchaseItemController;
 use App\Http\Controllers\TicketApprovalController;
 use App\Http\Controllers\TicketAssetController;
@@ -19,6 +20,9 @@ Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('assets/catalog', [AssetCatalogController::class, 'index'])->name('assets.catalog');
     Route::post('assets/catalog/categories', [AssetCatalogController::class, 'storeCategory'])->name('assets.categories.store');

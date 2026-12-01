@@ -34,6 +34,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property CarbonInterface|null $due_at
  * @property CarbonInterface|null $first_responded_at
  * @property CarbonInterface|null $resolved_at
+ * @property CarbonInterface|null $sla_notified_at
  * @property array<string, mixed>|null $data
  * @property-read TicketType $type
  * @property-read Status $status
@@ -61,6 +62,7 @@ class Ticket extends Model implements HasMedia
             'due_at' => 'datetime',
             'first_responded_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'sla_notified_at' => 'datetime',
             'data' => 'array',
         ];
     }
