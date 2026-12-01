@@ -1,17 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 
 import { AssetStatusBadge } from '@/components/asset-badge';
+import { FilterSelect } from '@/components/filter-select';
+import { ListPagination } from '@/components/list-pagination';
+import { SearchField } from '@/components/search-field';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { useFilterSearch } from '@/hooks/use-filter-search';
 import { catalog, create, index, show } from '@/routes/assets';
 import type {
     AssetFilterOptions,
@@ -33,8 +28,6 @@ type Props = {
 const secondaryControl =
     'h-11 rounded-md px-4 ring-1 ring-foreground/10 ring-inset';
 
-const mutedLabel = 'text-sm leading-5 text-muted-foreground';
-
 function toQuery(
     filters: AssetFilters,
     sort: string,
@@ -54,6 +47,9 @@ function toQuery(
     return query;
 }
 
+const hasActiveFilters = (filters: AssetFilters): boolean =>
+    Object.values(filters).some((value) => value !== '');
+
 export default function AssetIndex({
     assets,
     filters,
@@ -63,43 +59,30 @@ export default function AssetIndex({
     pagination,
     permissions,
 }: Props) {
-    const [search, setSearch] = useState(filters.search);
-    const hasFilters =
-        filters.search !== '' ||
-        filters.status !== '' ||
-        filters.category !== '' ||
-        filters.location !== '';
+    const hasFilters = hasActiveFilters(filters);
 
-    useEffect(() => {
-        if (search === filters.search) {
-            return;
-        }
-
-        const timer = setTimeout(() => {
-            router.get(
-                index().url,
-                toQuery({ ...filters, search }, sort, direction),
-                {
-                    preserveState: true,
-                    preserveScroll: true,
-                    replace: true,
-                },
-            );
-        }, 350);
-
-        return () => clearTimeout(timer);
-    }, [search, filters, sort, direction]);
-
-    const applyFilters = (next: Partial<AssetFilters>) => {
+    const applyFilters = (
+        searchValue: string,
+        next: Partial<AssetFilters> = {},
+    ) => {
         router.get(
             index().url,
-            toQuery({ ...filters, search, ...next }, sort, direction),
+            toQuery({ ...filters, search: searchValue, ...next }, sort, direction),
             {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
             },
         );
+    };
+
+    const search = useFilterSearch(filters.search, (value) =>
+        applyFilters(value),
+    );
+
+    const changeFilter = (next: Partial<AssetFilters>) => {
+        search.cancel();
+        applyFilters(search.read(), next);
     };
 
     const changeSort = (column: string) => {
@@ -217,135 +200,40 @@ export default function AssetIndex({
                     </h2>
 
                     <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-4">
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="asset-search"
-                                className={mutedLabel}
-                            >
-                                Cari
-                            </label>
-                            <Input
-                                id="asset-search"
-                                type="search"
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                placeholder="Kode, nama, atau serial number"
-                                className="h-11 rounded-md md:text-sm"
-                            />
-                        </div>
+                        <SearchField
+                            id="asset-search"
+                            label="Cari"
+                            placeholder="Kode, nama, atau serial number"
+                            defaultValue={search.defaultValue}
+                            onChange={search.change}
+                        />
 
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="asset-status"
-                                className={mutedLabel}
-                            >
-                                Status
-                            </label>
-                            <Select
-                                value={filters.status || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        status: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="asset-status"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua status
-                                    </SelectItem>
-                                    {options.statuses.map((status) => (
-                                        <SelectItem
-                                            key={status.value}
-                                            value={status.value}
-                                        >
-                                            {status.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="asset-status"
+                            label="Status"
+                            allLabel="Semua status"
+                            value={filters.status}
+                            options={options.statuses}
+                            onChange={(status) => changeFilter({ status })}
+                        />
 
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="asset-category"
-                                className={mutedLabel}
-                            >
-                                Kategori
-                            </label>
-                            <Select
-                                value={filters.category || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        category: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="asset-category"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua kategori
-                                    </SelectItem>
-                                    {options.categories.map((category) => (
-                                        <SelectItem
-                                            key={category.value}
-                                            value={category.value}
-                                        >
-                                            {category.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="asset-category"
+                            label="Kategori"
+                            allLabel="Semua kategori"
+                            value={filters.category}
+                            options={options.categories}
+                            onChange={(category) => changeFilter({ category })}
+                        />
 
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="asset-location"
-                                className={mutedLabel}
-                            >
-                                Lokasi
-                            </label>
-                            <Select
-                                value={filters.location || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        location: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="asset-location"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua lokasi
-                                    </SelectItem>
-                                    {options.locations.map((location) => (
-                                        <SelectItem
-                                            key={location.value}
-                                            value={location.value}
-                                        >
-                                            {location.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="asset-location"
+                            label="Lokasi"
+                            allLabel="Semua lokasi"
+                            value={filters.location}
+                            options={options.locations}
+                            onChange={(location) => changeFilter({ location })}
+                        />
                     </div>
                 </section>
 
@@ -429,50 +317,14 @@ export default function AssetIndex({
                     />
 
                     {assets.length > 0 && (
-                        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-                            <p className="text-sm leading-5 text-muted-foreground">
-                                Menampilkan {pagination.from}–{pagination.to}{' '}
-                                dari {pagination.total} aset
-                            </p>
-                            <div className="flex gap-2">
-                                {pagination.previousHref ? (
-                                    <Button
-                                        variant="secondary"
-                                        className="h-10 rounded-md px-3"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={pagination.previousHref}
-                                            preserveScroll
-                                        >
-                                            Sebelumnya
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
-                                        Sebelumnya
-                                    </span>
-                                )}
-                                {pagination.nextHref ? (
-                                    <Button
-                                        variant="secondary"
-                                        className="h-10 rounded-md px-3"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={pagination.nextHref}
-                                            preserveScroll
-                                        >
-                                            Berikutnya
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
-                                        Berikutnya
-                                    </span>
-                                )}
-                            </div>
-                        </footer>
+                        <ListPagination
+                            from={pagination.from}
+                            to={pagination.to}
+                            total={pagination.total}
+                            unit="aset"
+                            previousHref={pagination.previousHref}
+                            nextHref={pagination.nextHref}
+                        />
                     )}
                 </section>
             </div>

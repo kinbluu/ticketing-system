@@ -2,6 +2,9 @@ import { Link, useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { TicketCoreFields } from '@/components/ticket-core-fields';
+import { TicketPurchaseItems } from '@/components/ticket-purchase-items';
+import { TicketTypeFields } from '@/components/ticket-type-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,23 +18,14 @@ import {
 import { index, store, update } from '@/routes/tickets';
 import type { AssetOption } from '@/types/assets';
 import type {
+    PurchaseItemField,
+    PurchaseItemFields,
+    PurchaseItemInput,
     TicketField,
+    TicketFormData,
     TicketPriorityOption,
     TicketTypeOption,
 } from '@/types/tickets';
-
-type TicketFormData = {
-    ticket_type_id: string;
-    title: string;
-    description: string;
-    priority: string;
-    due_at: string;
-    location_id: string;
-    asset_id: string;
-    data: Record<string, string>;
-    items: PurchaseItemInput[];
-    attachments: File[];
-};
 
 type EditTicket = {
     code: string;
@@ -44,15 +38,7 @@ type EditTicket = {
     dueAt: string | null;
     data: Record<string, string>;
     fields: TicketField[];
-    items?: PurchaseItemInput[];
-};
-
-type PurchaseItemInput = {
-    name: string;
-    quantity: string;
-    unit_price: string;
-    vendor: string;
-    notes: string;
+    items?: PurchaseItemFields[];
 };
 
 type Props = {
@@ -64,11 +50,83 @@ type Props = {
     ticket?: EditTicket;
 };
 
-const inputControl = 'h-11 w-full rounded-md text-sm shadow-none';
-
 const selectControl = 'h-11 w-full rounded-md bg-card px-3 text-sm shadow-none';
 
 const fieldLabel = 'text-sm leading-5 font-normal text-muted-foreground';
+
+let purchaseItemSequence = 0;
+
+/**
+ * Stable identity for a purchase row so React keeps each row's state with it
+ * when rows above it are removed.
+ */
+const createPurchaseItemId = (): string => {
+    purchaseItemSequence += 1;
+
+    return `purchase-item-${purchaseItemSequence}`;
+};
+
+const createPurchaseItem = (): PurchaseItemInput => ({
+    id: createPurchaseItemId(),
+    name: '',
+    quantity: '1',
+    unit_price: '',
+    vendor: '',
+    notes: '',
+});
+
+const toPurchaseItemPayloads = (
+    items: PurchaseItemInput[],
+): PurchaseItemFields[] =>
+    items.map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        vendor: item.vendor,
+        notes: item.notes,
+    }));
+
+const ticketFields = (
+    ticket: EditTicket | undefined,
+    selectedType: TicketTypeOption | undefined,
+): TicketField[] =>
+    ticket === undefined ? (selectedType?.fields ?? []) : ticket.fields;
+
+const ticketFormDefaults = (
+    typeId: string,
+    ticket: EditTicket | undefined,
+    preset: Props['preset'],
+    items: PurchaseItemInput[],
+): TicketFormData => ({
+    ticket_type_id: typeId,
+    title: ticket?.title ?? '',
+    description: ticket?.description ?? '',
+    priority: ticket?.priority ?? 'medium',
+    due_at: ticket?.dueAt ?? '',
+    location_id: preset?.locationId ?? '',
+    asset_id: preset?.assetId ?? '',
+    data: ticket?.data ?? {},
+    items,
+    attachments: [],
+});
+
+const initialTypeId = (
+    types: TicketTypeOption[],
+    preset: Props['preset'],
+    isEdit: boolean,
+): string => {
+    if (isEdit) {
+        return '';
+    }
+
+    const sarana = types.find((type) => type.slug === 'sarana');
+
+    return String(
+        (preset?.assetId !== '' && sarana !== undefined
+            ? sarana.id
+            : types[0]?.id) ?? '',
+    );
+};
 
 export function TicketForm({
     priorities,
@@ -79,35 +137,19 @@ export function TicketForm({
     ticket,
 }: Props) {
     const isEdit = ticket !== undefined;
-    const [typeId, setTypeId] = useState(() => {
-        if (isEdit) {
-            return '';
-        }
-
-        const sarana = types.find((type) => type.slug === 'sarana');
-
-        return String(
-            (preset?.assetId !== '' && sarana !== undefined
-                ? sarana.id
-                : types[0]?.id) ?? '',
-        );
-    });
+    const [typeId, setTypeId] = useState(() =>
+        initialTypeId(types, preset, isEdit),
+    );
     const selectedType = types.find((type) => String(type.id) === typeId);
-    const fields = isEdit ? ticket.fields : (selectedType?.fields ?? []);
+    const fields = ticketFields(ticket, selectedType);
     const isSarana = !isEdit && selectedType?.slug === 'sarana';
     const isPurchase = isEdit
         ? ticket.slug === 'purchase'
         : selectedType?.slug === 'purchase';
 
-    const priceFormatter = new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    });
-
     const changeItem = (
         index: number,
-        field: keyof PurchaseItemInput,
+        field: PurchaseItemField,
         value: string,
     ) => {
         form.setData(
@@ -119,16 +161,7 @@ export function TicketForm({
     };
 
     const addItem = () => {
-        form.setData('items', [
-            ...form.data.items,
-            {
-                name: '',
-                quantity: '1',
-                unit_price: '',
-                vendor: '',
-                notes: '',
-            },
-        ]);
+        form.setData('items', [...form.data.items, createPurchaseItem()]);
     };
 
     const removeItem = (index: number) => {
@@ -138,18 +171,16 @@ export function TicketForm({
         );
     };
 
-    const form = useForm<TicketFormData>({
-        ticket_type_id: typeId,
-        title: ticket?.title ?? '',
-        description: ticket?.description ?? '',
-        priority: ticket?.priority ?? 'medium',
-        due_at: ticket?.dueAt ?? '',
-        location_id: preset?.locationId ?? '',
-        asset_id: preset?.assetId ?? '',
-        data: ticket?.data ?? {},
-        items: ticket?.items ?? [],
-        attachments: [],
-    });
+    const [initialItems] = useState<PurchaseItemInput[]>(() =>
+        (ticket?.items ?? []).map((item) => ({
+            ...item,
+            id: createPurchaseItemId(),
+        })),
+    );
+
+    const form = useForm<TicketFormData>(
+        ticketFormDefaults(typeId, ticket, preset, initialItems),
+    );
 
     const errors = form.errors as Record<string, string>;
 
@@ -169,6 +200,11 @@ export function TicketForm({
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        form.transform((data) => ({
+            ...data,
+            items: toPurchaseItemPayloads(data.items),
+        }));
 
         if (isEdit) {
             form.patch(update(ticket.code).url, { preserveScroll: true });
@@ -217,85 +253,11 @@ export function TicketForm({
                 </div>
             )}
 
-            <div className="grid gap-1">
-                <Label htmlFor="title" className={fieldLabel}>
-                    Judul
-                </Label>
-                <Input
-                    id="title"
-                    value={form.data.title}
-                    onChange={(event) =>
-                        form.setData('title', event.target.value)
-                    }
-                    placeholder="Ringkas masalah dalam satu baris"
-                    required
-                    className={inputControl}
-                />
-                <InputError message={errors.title} />
-            </div>
-
-            <div className="grid gap-1">
-                <Label htmlFor="description" className={fieldLabel}>
-                    Deskripsi
-                </Label>
-                <textarea
-                    id="description"
-                    value={form.data.description}
-                    onChange={(event) =>
-                        form.setData('description', event.target.value)
-                    }
-                    rows={5}
-                    required
-                    placeholder="Ceritakan apa yang terjadi dan apa yang sudah dicoba"
-                    className="w-full rounded-md border-0 bg-muted px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                />
-                <InputError message={errors.description} />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-                <div className="grid gap-1">
-                    <Label htmlFor="priority" className={fieldLabel}>
-                        Prioritas
-                    </Label>
-                    <Select
-                        value={form.data.priority}
-                        onValueChange={(value) =>
-                            form.setData('priority', value)
-                        }
-                    >
-                        <SelectTrigger id="priority" className={selectControl}>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {priorities.map((priority) => (
-                                <SelectItem
-                                    key={priority.value}
-                                    value={priority.value}
-                                >
-                                    {priority.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <InputError message={errors.priority} />
-                </div>
-
-                <div className="grid gap-1">
-                    <Label htmlFor="due_at" className={fieldLabel}>
-                        Tenggat
-                    </Label>
-                    <Input
-                        id="due_at"
-                        type="datetime-local"
-                        value={form.data.due_at}
-                        onChange={(event) =>
-                            form.setData('due_at', event.target.value)
-                        }
-                        className={inputControl}
-                    />
-                    <InputError message={errors.due_at} />
-                </div>
-            </div>
+            <TicketCoreFields
+                form={form}
+                errors={errors}
+                priorities={priorities}
+            />
 
             {isSarana && (
                 <div className="grid gap-4 md:grid-cols-2">
@@ -368,250 +330,24 @@ export function TicketForm({
             )}
 
             {fields.length > 0 && (
-                <fieldset className="grid gap-4">
-                    <legend className="text-sm leading-5 font-medium">
-                        Detail {isEdit ? ticket.type : 'jenis tiket'}
-                    </legend>
-
-                    {fields.map((field) => {
-                        const value = form.data.data[field.key] ?? '';
-                        const error = errors[`data.${field.key}`];
-
-                        return (
-                            <div key={field.key} className="grid gap-1">
-                                <Label
-                                    htmlFor={`field-${field.key}`}
-                                    className={fieldLabel}
-                                >
-                                    {field.label}
-                                    {field.required && (
-                                        <span
-                                            aria-hidden="true"
-                                            className="text-danger"
-                                        >
-                                            {' *'}
-                                        </span>
-                                    )}
-                                </Label>
-
-                                {field.inputType === 'select' ? (
-                                    <Select
-                                        value={value}
-                                        onValueChange={(next) =>
-                                            form.setData(
-                                                `data.${field.key}`,
-                                                next,
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id={`field-${field.key}`}
-                                            className={selectControl}
-                                            aria-required={field.required}
-                                        >
-                                            <SelectValue placeholder="Pilih nilai" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {field.options.map((option) => (
-                                                <SelectItem
-                                                    key={option}
-                                                    value={option}
-                                                >
-                                                    {option}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                ) : field.inputType === 'textarea' ? (
-                                    <textarea
-                                        id={`field-${field.key}`}
-                                        value={value}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                `data.${field.key}`,
-                                                event.target.value,
-                                            )
-                                        }
-                                        rows={4}
-                                        required={field.required}
-                                        aria-invalid={Boolean(error)}
-                                        className="w-full rounded-md border-0 bg-muted px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                    />
-                                ) : (
-                                    <Input
-                                        id={`field-${field.key}`}
-                                        type={
-                                            field.inputType === 'number'
-                                                ? 'number'
-                                                : field.inputType === 'date'
-                                                  ? 'date'
-                                                  : 'text'
-                                        }
-                                        value={value}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                `data.${field.key}`,
-                                                event.target.value,
-                                            )
-                                        }
-                                        required={field.required}
-                                        aria-invalid={Boolean(error)}
-                                        className={inputControl}
-                                    />
-                                )}
-
-                                <InputError message={error} />
-                            </div>
-                        );
-                    })}
-                </fieldset>
+                <TicketTypeFields
+                    fields={fields}
+                    legend={`Detail ${isEdit ? ticket.type : 'jenis tiket'}`}
+                    values={form.data.data}
+                    errors={errors}
+                    onChange={(key, value) => form.setData(`data.${key}`, value)}
+                />
             )}
 
             {isPurchase && (
-                <fieldset className="grid gap-3">
-                    <legend className="text-sm leading-5 font-medium">
-                        Item pembelian
-                    </legend>
-
-                    {form.data.items.length === 0 ? (
-                        <p className="text-sm leading-5 text-muted-foreground">
-                            Belum ada item. Tambahkan baris item yang akan
-                            dibeli beserta jumlah dan harganya.
-                        </p>
-                    ) : (
-                        <ul className="grid gap-3">
-                            {form.data.items.map((item, index) => (
-                                <li
-                                    key={index}
-                                    className="grid gap-2 rounded-xl border border-border p-3"
-                                >
-                                    <div className="grid gap-2 md:grid-cols-[2fr_0.6fr_1fr]">
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor={`item-name-${index}`}
-                                                className={fieldLabel}
-                                            >
-                                                Nama item
-                                            </Label>
-                                            <Input
-                                                id={`item-name-${index}`}
-                                                value={item.name}
-                                                onChange={(event) =>
-                                                    changeItem(
-                                                        index,
-                                                        'name',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputControl}
-                                            />
-                                        </div>
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor={`item-qty-${index}`}
-                                                className={fieldLabel}
-                                            >
-                                                Qty
-                                            </Label>
-                                            <Input
-                                                id={`item-qty-${index}`}
-                                                type="number"
-                                                min="1"
-                                                value={item.quantity}
-                                                onChange={(event) =>
-                                                    changeItem(
-                                                        index,
-                                                        'quantity',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputControl}
-                                            />
-                                        </div>
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor={`item-price-${index}`}
-                                                className={fieldLabel}
-                                            >
-                                                Harga satuan
-                                            </Label>
-                                            <Input
-                                                id={`item-price-${index}`}
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                value={item.unit_price}
-                                                onChange={(event) =>
-                                                    changeItem(
-                                                        index,
-                                                        'unit_price',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputControl}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-2 md:grid-cols-[2fr_auto] md:items-end">
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor={`item-vendor-${index}`}
-                                                className={fieldLabel}
-                                            >
-                                                Vendor
-                                            </Label>
-                                            <Input
-                                                id={`item-vendor-${index}`}
-                                                value={item.vendor}
-                                                onChange={(event) =>
-                                                    changeItem(
-                                                        index,
-                                                        'vendor',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputControl}
-                                            />
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            className="h-11 rounded-md px-3"
-                                            onClick={() => removeItem(index)}
-                                        >
-                                            Hapus
-                                        </Button>
-                                    </div>
-
-                                    <p className="text-sm leading-5 text-muted-foreground">
-                                        Subtotal{' '}
-                                        {priceFormatter.format(
-                                            Number(item.quantity || 0) *
-                                                Number(item.unit_price || 0),
-                                        )}
-                                    </p>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            className="h-11 rounded-md px-4"
-                            onClick={addItem}
-                        >
-                            Tambah item
-                        </Button>
-                        <p className="text-sm leading-5 font-medium">
-                            Total {priceFormatter.format(purchaseTotal)}
-                        </p>
-                    </div>
-
-                    <InputError message={errors.items} />
-                </fieldset>
+                <TicketPurchaseItems
+                    items={form.data.items}
+                    error={errors.items}
+                    total={purchaseTotal}
+                    onChange={changeItem}
+                    onRemove={removeItem}
+                    onAdd={addItem}
+                />
             )}
 
             {!isEdit && (

@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Camera, CameraOff } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { index } from '@/routes/assets';
 type ScanState = 'idle' | 'starting' | 'scanning' | 'error';
 
 export default function AssetScan() {
+    const queryClient = useQueryClient();
     const scanner = useRef<Html5Qrcode | null>(null);
     const [state, setState] = useState<ScanState>('idle');
     const [message, setMessage] = useState<string | null>(null);
@@ -34,6 +35,8 @@ export default function AssetScan() {
         },
         onSuccess: (result) => {
             setMessage(null);
+            // The scan is proof the server moved on; drop cached lookups first.
+            void queryClient.invalidateQueries();
             router.visit(result.url);
         },
         onError: (error) => {

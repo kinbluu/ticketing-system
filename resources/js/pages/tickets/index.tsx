@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 
+import { FilterSelect } from '@/components/filter-select';
+import { ListPagination } from '@/components/list-pagination';
+import { SearchField } from '@/components/search-field';
 import {
     TicketBadge,
     priorityTone,
@@ -9,14 +11,7 @@ import {
 } from '@/components/ticket-badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { useFilterSearch } from '@/hooks/use-filter-search';
 import { create, index, show } from '@/routes/tickets';
 import type {
     TicketFilterOptions,
@@ -37,8 +32,6 @@ type Props = {
 
 const secondaryControl =
     'h-11 rounded-md px-4 ring-1 ring-foreground/10 ring-inset';
-
-const mutedLabel = 'text-sm leading-5 text-muted-foreground';
 
 function toQuery(
     filters: TicketFilters,
@@ -64,6 +57,111 @@ function toQuery(
     return query;
 }
 
+const hasActiveFilters = (filters: TicketFilters): boolean =>
+    Object.values(filters).some((value) => value !== '');
+
+const emptyState = (
+    hasFilters: boolean,
+    isMine: boolean,
+): { title: string; copy: string } => {
+    if (hasFilters) {
+        return {
+            title: 'Tidak ada tiket yang cocok',
+            copy: 'Ubah kata kunci, atau kosongkan filter untuk melihat semua tiket.',
+        };
+    }
+
+    if (isMine) {
+        return {
+            title: 'Belum ada tiket untukmu',
+            copy: 'Tiket yang kamu ajukan akan muncul di sini.',
+        };
+    }
+
+    return {
+        title: 'Belum ada tiket',
+        copy: 'Tiket baru akan tampil di sini setelah dibuat.',
+    };
+};
+
+const columns: DataTableColumn<TicketRow>[] = [
+    {
+        accessorKey: 'code',
+        header: 'Kode',
+        cell: ({ row }) => (
+            <Link
+                href={show(row.original.code)}
+                prefetch
+                className="font-mono text-sm font-semibold text-accent-foreground hover:underline"
+            >
+                {row.original.code}
+            </Link>
+        ),
+    },
+    {
+        accessorKey: 'title',
+        header: 'Tiket',
+        cell: ({ row }) => (
+            <span className="text-sm font-medium">
+                {row.original.title}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'type',
+        header: 'Jenis',
+        cell: ({ row }) => (
+            <span className="text-sm">{row.original.type}</span>
+        ),
+    },
+    {
+        accessorKey: 'team',
+        header: 'Tim',
+        cell: ({ row }) => (
+            <span className="text-sm">
+                {row.original.team ?? 'Belum ada tim'}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'assignee',
+        header: 'Assignee',
+        cell: ({ row }) => (
+            <span className="text-sm">
+                {row.original.assignee ?? 'Belum ditugaskan'}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row }) => (
+            <TicketBadge tone={statusTone(row.original.status)}>
+                {row.original.status}
+            </TicketBadge>
+        ),
+    },
+    {
+        accessorKey: 'priority',
+        header: 'Prioritas',
+        cell: ({ row }) => (
+            <TicketBadge tone={priorityTone(row.original.priority)}>
+                {row.original.priority}
+            </TicketBadge>
+        ),
+    },
+    {
+        id: 'due_at',
+        accessorFn: (row) => row.sla,
+        header: 'SLA',
+        cell: ({ row }) => (
+            <TicketBadge tone={slaTone(row.original.slaLevel)}>
+                {row.original.sla}
+            </TicketBadge>
+        ),
+    },
+];
+
 export default function TicketIndex({
     tickets,
     filters,
@@ -73,45 +171,40 @@ export default function TicketIndex({
     options,
     pagination,
 }: Props) {
-    const [search, setSearch] = useState(filters.search);
     const isMine = scope === 'mine';
-    const hasFilters =
-        filters.search !== '' ||
-        filters.status !== '' ||
-        filters.priority !== '' ||
-        filters.team !== '' ||
-        filters.type !== '';
+    const hasFilters = hasActiveFilters(filters);
+    const statusOptions = options.statuses.map((status) => ({
+        value: status,
+        label: status,
+    }));
 
-    useEffect(() => {
-        if (search === filters.search) {
-            return;
-        }
-
-        const timer = setTimeout(() => {
-            router.get(
-                index().url,
-                toQuery({ ...filters, search }, sort, direction, scope),
-                {
-                    preserveState: true,
-                    preserveScroll: true,
-                    replace: true,
-                },
-            );
-        }, 350);
-
-        return () => clearTimeout(timer);
-    }, [search, filters, sort, direction, scope]);
-
-    const applyFilters = (next: Partial<TicketFilters>) => {
+    const applyFilters = (
+        searchValue: string,
+        next: Partial<TicketFilters> = {},
+    ) => {
         router.get(
             index().url,
-            toQuery({ ...filters, search, ...next }, sort, direction, scope),
+            toQuery(
+                { ...filters, search: searchValue, ...next },
+                sort,
+                direction,
+                scope,
+            ),
             {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
             },
         );
+    };
+
+    const search = useFilterSearch(filters.search, (value) =>
+        applyFilters(value),
+    );
+
+    const changeFilter = (next: Partial<TicketFilters>) => {
+        search.cancel();
+        applyFilters(search.read(), next);
     };
 
     const changeSort = (column: string) => {
@@ -129,94 +222,7 @@ export default function TicketIndex({
         );
     };
 
-    const columns: DataTableColumn<TicketRow>[] = [
-        {
-            accessorKey: 'code',
-            header: 'Kode',
-            cell: ({ row }) => (
-                <Link
-                    href={show(row.original.code)}
-                    prefetch
-                    className="font-mono text-sm font-semibold text-accent-foreground hover:underline"
-                >
-                    {row.original.code}
-                </Link>
-            ),
-        },
-        {
-            accessorKey: 'title',
-            header: 'Tiket',
-            cell: ({ row }) => (
-                <span className="text-sm font-medium">
-                    {row.original.title}
-                </span>
-            ),
-        },
-        {
-            accessorKey: 'type',
-            header: 'Jenis',
-            cell: ({ row }) => (
-                <span className="text-sm">{row.original.type}</span>
-            ),
-        },
-        {
-            accessorKey: 'team',
-            header: 'Tim',
-            cell: ({ row }) => (
-                <span className="text-sm">
-                    {row.original.team ?? 'Belum ada tim'}
-                </span>
-            ),
-        },
-        {
-            accessorKey: 'assignee',
-            header: 'Assignee',
-            cell: ({ row }) => (
-                <span className="text-sm">
-                    {row.original.assignee ?? 'Belum ditugaskan'}
-                </span>
-            ),
-        },
-        {
-            accessorKey: 'status',
-            header: 'Status',
-            cell: ({ row }) => (
-                <TicketBadge tone={statusTone(row.original.status)}>
-                    {row.original.status}
-                </TicketBadge>
-            ),
-        },
-        {
-            accessorKey: 'priority',
-            header: 'Prioritas',
-            cell: ({ row }) => (
-                <TicketBadge tone={priorityTone(row.original.priority)}>
-                    {row.original.priority}
-                </TicketBadge>
-            ),
-        },
-        {
-            id: 'due_at',
-            accessorFn: (row) => row.sla,
-            header: 'SLA',
-            cell: ({ row }) => (
-                <TicketBadge tone={slaTone(row.original.slaLevel)}>
-                    {row.original.sla}
-                </TicketBadge>
-            ),
-        },
-    ];
-
-    const emptyTitle = hasFilters
-        ? 'Tidak ada tiket yang cocok'
-        : isMine
-          ? 'Belum ada tiket untukmu'
-          : 'Belum ada tiket';
-    const emptyCopy = hasFilters
-        ? 'Ubah kata kunci, atau kosongkan filter untuk melihat semua tiket.'
-        : isMine
-          ? 'Tiket yang kamu ajukan akan muncul di sini.'
-          : 'Tiket baru akan tampil di sini setelah dibuat.';
+    const empty = emptyState(hasFilters, isMine);
 
     return (
         <>
@@ -258,163 +264,49 @@ export default function TicketIndex({
                     </h2>
 
                     <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] md:gap-4">
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="ticket-search"
-                                className={mutedLabel}
-                            >
-                                Cari
-                            </label>
-                            <Input
-                                id="ticket-search"
-                                type="search"
-                                value={search}
-                                onChange={(event) =>
-                                    setSearch(event.target.value)
-                                }
-                                placeholder="Kode atau judul tiket"
-                                className="h-11 rounded-md md:text-sm"
-                            />
-                        </div>
+                        <SearchField
+                            id="ticket-search"
+                            label="Cari"
+                            placeholder="Kode atau judul tiket"
+                            defaultValue={search.defaultValue}
+                            onChange={search.change}
+                        />
 
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="ticket-status"
-                                className={mutedLabel}
-                            >
-                                Status
-                            </label>
-                            <Select
-                                value={filters.status || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        status: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="ticket-status"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua status
-                                    </SelectItem>
-                                    {options.statuses.map((status) => (
-                                        <SelectItem key={status} value={status}>
-                                            {status}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="ticket-status"
+                            label="Status"
+                            allLabel="Semua status"
+                            value={filters.status}
+                            options={statusOptions}
+                            onChange={(status) => changeFilter({ status })}
+                        />
 
-                        <div className="grid gap-1">
-                            <label
-                                htmlFor="ticket-priority"
-                                className={mutedLabel}
-                            >
-                                Prioritas
-                            </label>
-                            <Select
-                                value={filters.priority || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        priority: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="ticket-priority"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua prioritas
-                                    </SelectItem>
-                                    {options.priorities.map((priority) => (
-                                        <SelectItem
-                                            key={priority.value}
-                                            value={priority.value}
-                                        >
-                                            {priority.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="ticket-priority"
+                            label="Prioritas"
+                            allLabel="Semua prioritas"
+                            value={filters.priority}
+                            options={options.priorities}
+                            onChange={(priority) => changeFilter({ priority })}
+                        />
 
-                        <div className="grid gap-1">
-                            <label htmlFor="ticket-team" className={mutedLabel}>
-                                Tim
-                            </label>
-                            <Select
-                                value={filters.team || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        team: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="ticket-team"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua tim
-                                    </SelectItem>
-                                    {options.teams.map((team) => (
-                                        <SelectItem
-                                            key={team.value}
-                                            value={team.value}
-                                        >
-                                            {team.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="ticket-team"
+                            label="Tim"
+                            allLabel="Semua tim"
+                            value={filters.team}
+                            options={options.teams}
+                            onChange={(team) => changeFilter({ team })}
+                        />
 
-                        <div className="grid gap-1">
-                            <label htmlFor="ticket-type" className={mutedLabel}>
-                                Jenis tiket
-                            </label>
-                            <Select
-                                value={filters.type || 'all'}
-                                onValueChange={(value) =>
-                                    applyFilters({
-                                        type: value === 'all' ? '' : value,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    id="ticket-type"
-                                    className="h-11 w-full rounded-md bg-card px-3"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        Semua jenis
-                                    </SelectItem>
-                                    {options.types.map((type) => (
-                                        <SelectItem
-                                            key={type.value}
-                                            value={type.value}
-                                        >
-                                            {type.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                        <FilterSelect
+                            id="ticket-type"
+                            label="Jenis tiket"
+                            allLabel="Semua jenis"
+                            value={filters.type}
+                            options={options.types}
+                            onChange={(type) => changeFilter({ type })}
+                        />
                     </div>
                 </section>
 
@@ -445,10 +337,10 @@ export default function TicketIndex({
                         empty={
                             <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
                                 <p className="text-sm font-medium">
-                                    {emptyTitle}
+                                    {empty.title}
                                 </p>
                                 <p className="max-w-[44ch] text-sm leading-5 text-muted-foreground">
-                                    {emptyCopy}
+                                    {empty.copy}
                                 </p>
                                 {hasFilters ? (
                                     <Button
@@ -514,50 +406,14 @@ export default function TicketIndex({
                     />
 
                     {tickets.length > 0 && (
-                        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-                            <p className="text-sm leading-5 text-muted-foreground">
-                                Menampilkan {pagination.from}–{pagination.to}{' '}
-                                dari {pagination.total} tiket
-                            </p>
-                            <div className="flex gap-2">
-                                {pagination.previousHref ? (
-                                    <Button
-                                        variant="secondary"
-                                        className="h-10 rounded-md px-3"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={pagination.previousHref}
-                                            preserveScroll
-                                        >
-                                            Sebelumnya
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
-                                        Sebelumnya
-                                    </span>
-                                )}
-                                {pagination.nextHref ? (
-                                    <Button
-                                        variant="secondary"
-                                        className="h-10 rounded-md px-3"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={pagination.nextHref}
-                                            preserveScroll
-                                        >
-                                            Berikutnya
-                                        </Link>
-                                    </Button>
-                                ) : (
-                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
-                                        Berikutnya
-                                    </span>
-                                )}
-                            </div>
-                        </footer>
+                        <ListPagination
+                            from={pagination.from}
+                            to={pagination.to}
+                            total={pagination.total}
+                            unit="tiket"
+                            previousHref={pagination.previousHref}
+                            nextHref={pagination.nextHref}
+                        />
                     )}
                 </section>
             </div>

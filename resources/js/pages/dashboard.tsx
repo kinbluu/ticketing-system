@@ -34,6 +34,11 @@ type Props = {
     trend: TrendRow[];
 };
 
+const todayFormatter = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'full',
+    timeZone: 'Asia/Jakarta',
+});
+
 export default function Dashboard({
     stats,
     byStatus,
@@ -42,10 +47,7 @@ export default function Dashboard({
     workload,
     trend,
 }: Props) {
-    const today = new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'full',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date());
+    const today = todayFormatter.format(new Date());
 
     const cards = [
         {

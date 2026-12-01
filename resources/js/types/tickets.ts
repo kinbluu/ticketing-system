@@ -174,3 +174,29 @@ export type TicketRelatedAsset = {
 };
 
 export type TicketPriorityOption = TicketFilterOption;
+
+export type PurchaseItemInput = {
+    id: string;
+    name: string;
+    quantity: string;
+    unit_price: string;
+    vendor: string;
+    notes: string;
+};
+
+export type PurchaseItemFields = Omit<PurchaseItemInput, 'id'>;
+
+export type PurchaseItemField = keyof PurchaseItemFields;
+
+export type TicketFormData = {
+    ticket_type_id: string;
+    title: string;
+    description: string;
+    priority: string;
+    due_at: string;
+    location_id: string;
+    asset_id: string;
+    data: Record<string, string>;
+    items: PurchaseItemInput[];
+    attachments: File[];
+};

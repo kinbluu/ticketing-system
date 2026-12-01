@@ -52,6 +52,7 @@ export function DataTable<TData extends RowData>({
         data,
         getRowId: (row) => getRowKey(row),
     });
+    const sortable = new Set(sortableColumns);
 
     if (data.length === 0) {
         return <>{empty}</>;
@@ -68,9 +69,14 @@ export function DataTable<TData extends RowData>({
                                 className="h-12 border-b border-border bg-subtle"
                             >
                                 {headerGroup.headers.map((header, position) => {
-                                    const sortable = sortableColumns.includes(
+                                    const columnSortable = sortable.has(
                                         header.column.id,
                                     );
+                                    const headerLabel =
+                                        typeof header.column.columnDef
+                                            .header === 'string'
+                                            ? header.column.columnDef.header
+                                            : header.column.id;
 
                                     return (
                                         <th
@@ -90,9 +96,10 @@ export function DataTable<TData extends RowData>({
                                             }
                                             className={`pr-6 text-sm leading-5 font-medium text-muted-foreground ${position === 0 ? 'pl-4' : ''}`}
                                         >
-                                            {sortable && onSort ? (
+                                            {columnSortable && onSort ? (
                                                 <button
                                                     type="button"
+                                                    aria-label={`Urutkan berdasarkan ${headerLabel}`}
                                                     onClick={() =>
                                                         onSort(
                                                             header.column.id,

@@ -30,50 +30,40 @@ const cardHeading = 'text-base leading-5 font-medium';
 
 const fieldLabel = 'text-sm leading-5 text-muted-foreground';
 
+const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+const priceFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+});
+
+const formatDate = (value: string | null): string =>
+    value ? dateFormatter.format(new Date(value)) : '—';
+
+const formatPrice = (value: number | null): string =>
+    value === null ? '—' : priceFormatter.format(value);
+
+const assetDetails = (asset: AssetDetail): Array<[string, string]> => [
+    ['Kategori', asset.category],
+    ['Lokasi', asset.location ?? 'Belum ditetapkan'],
+    ['Pemegang', asset.holder ?? 'Belum ditetapkan'],
+    ['Tanggal beli', formatDate(asset.purchasedAt)],
+    ['Harga beli', formatPrice(asset.purchasePrice)],
+    ['Vendor', asset.vendor ?? '—'],
+    ['Serial number', asset.serialNumber ?? '—'],
+    ['Garansi sampai', formatDate(asset.warrantyUntil)],
+    ['Catatan', asset.notes ?? '—'],
+];
+
 export default function AssetShow({ asset, permissions }: Props) {
-    const dateFormatter = new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-
-    const priceFormatter = new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    });
-
-    const formatDate = (value: string | null) =>
-        value ? dateFormatter.format(new Date(value)) : '—';
-
-    const details: Array<[string, string]> = [
-        ['Kategori', asset.category],
-        ['Lokasi', asset.location ?? 'Belum ditetapkan'],
-        ['Pemegang', asset.holder ?? 'Belum ditetapkan'],
-        [
-            'Tanggal beli',
-            asset.purchasedAt
-                ? dateFormatter.format(new Date(asset.purchasedAt))
-                : '—',
-        ],
-        [
-            'Harga beli',
-            asset.purchasePrice === null
-                ? '—'
-                : priceFormatter.format(asset.purchasePrice),
-        ],
-        ['Vendor', asset.vendor ?? '—'],
-        ['Serial number', asset.serialNumber ?? '—'],
-        [
-            'Garansi sampai',
-            asset.warrantyUntil
-                ? dateFormatter.format(new Date(asset.warrantyUntil))
-                : '—',
-        ],
-        ['Catatan', asset.notes ?? '—'],
-    ];
+    const details = assetDetails(asset);
 
     const remove = () => {
         router.delete(destroy(asset.code).url, { preserveScroll: true });

@@ -53,6 +53,13 @@ async function markAllRead(): Promise<void> {
     }
 }
 
+const timeFormatter = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
 export function NotificationBell() {
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
@@ -71,12 +78,6 @@ export function NotificationBell() {
     });
 
     const unread = data?.unread ?? 0;
-    const formatter = new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
 
     return (
         <div className="relative ml-auto">
@@ -149,7 +150,7 @@ export function NotificationBell() {
                                         </span>
                                         <span className="text-xs text-muted-foreground">
                                             {notification.time
-                                                ? formatter.format(
+                                                ? timeFormatter.format(
                                                       new Date(
                                                           notification.time,
                                                       ),

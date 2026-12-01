@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
@@ -60,15 +60,18 @@ const subscribe = (callback: () => void) => {
 
 const notify = (): void => listeners.forEach((listener) => listener());
 
-const useHasMounted = (): boolean => {
-    const [hasMounted, setHasMounted] = useState(false);
+const noopSubscribe = (): VoidFunction => () => {};
 
-    useEffect(() => {
-        setHasMounted(true);
-    }, []);
-
-    return hasMounted;
-};
+/**
+ * False while server rendering and during hydration, true afterwards. Reads the
+ * browser-only values after hydration without an effect and without a mismatch.
+ */
+const useHasMounted = (): boolean =>
+    useSyncExternalStore(
+        noopSubscribe,
+        () => true,
+        () => false,
+    );
 
 const mediaQuery = (): MediaQueryList | null => {
     if (typeof window === 'undefined') {

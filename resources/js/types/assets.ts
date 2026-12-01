@@ -72,6 +72,23 @@ export type AssetFormOptions = {
     statuses: AssetOption[];
 };
 
+export type AssetFormData = {
+    code: string;
+    name: string;
+    asset_category_id: string;
+    location_id: string;
+    holder_user_id: string;
+    holder_division_id: string;
+    status: string;
+    purchased_at: string;
+    purchase_price: string;
+    vendor: string;
+    serial_number: string;
+    warranty_until: string;
+    notes: string;
+    photo: File | null;
+};
+
 export type AssetEditValues = AssetRow & {
     serialNumber: string | null;
     vendor: string | null;
