@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssetCatalogController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetPhotoController;
+use App\Http\Controllers\TicketAssetController;
 use App\Http\Controllers\TicketAssignmentController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\TicketCommentController;
@@ -48,6 +49,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('tickets/{ticket:code}/replies', [TicketCommentController::class, 'store'])->name('tickets.reply');
     Route::post('tickets/{ticket:code}/parent', [TicketParentController::class, 'store'])->name('tickets.parent.store');
     Route::delete('tickets/{ticket:code}/parent', [TicketParentController::class, 'destroy'])->name('tickets.parent.destroy');
+    Route::post('tickets/{ticket:code}/assets', [TicketAssetController::class, 'store'])->name('tickets.assets.store');
+    Route::delete('tickets/{ticket:code}/assets/{asset:code}', [TicketAssetController::class, 'destroy'])->name('tickets.assets.destroy');
     Route::post('tickets/{ticket:code}/attachments', [TicketAttachmentController::class, 'store'])->name('tickets.attachments.store');
     Route::get('tickets/{ticket:code}/attachments/{media}', [TicketAttachmentController::class, 'download'])->name('tickets.attachments.download');
 });

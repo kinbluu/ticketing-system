@@ -13,6 +13,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { index, store, update } from '@/routes/tickets';
+import type { AssetOption } from '@/types/assets';
 import type {
     TicketField,
     TicketPriorityOption,
@@ -25,6 +26,8 @@ type TicketFormData = {
     description: string;
     priority: string;
     due_at: string;
+    location_id: string;
+    asset_id: string;
     data: Record<string, string>;
     attachments: File[];
 };
@@ -44,6 +47,8 @@ type EditTicket = {
 type Props = {
     priorities: TicketPriorityOption[];
     types?: TicketTypeOption[];
+    locations?: AssetOption[];
+    assets?: AssetOption[];
     ticket?: EditTicket;
 };
 
@@ -53,14 +58,20 @@ const selectControl = 'h-11 w-full rounded-md bg-card px-3 text-sm shadow-none';
 
 const fieldLabel = 'text-sm leading-5 font-normal text-muted-foreground';
 
-export function TicketForm({ priorities, types = [], ticket }: Props) {
+export function TicketForm({
+    priorities,
+    types = [],
+    locations = [],
+    assets = [],
+    ticket,
+}: Props) {
     const isEdit = ticket !== undefined;
     const [typeId, setTypeId] = useState(
         isEdit ? '' : String(types[0]?.id ?? ''),
     );
-    const fields = isEdit
-        ? ticket.fields
-        : (types.find((type) => String(type.id) === typeId)?.fields ?? []);
+    const selectedType = types.find((type) => String(type.id) === typeId);
+    const fields = isEdit ? ticket.fields : (selectedType?.fields ?? []);
+    const isSarana = !isEdit && selectedType?.slug === 'sarana';
 
     const form = useForm<TicketFormData>({
         ticket_type_id: typeId,
@@ -68,6 +79,8 @@ export function TicketForm({ priorities, types = [], ticket }: Props) {
         description: ticket?.description ?? '',
         priority: ticket?.priority ?? 'medium',
         due_at: ticket?.dueAt ?? '',
+        location_id: '',
+        asset_id: '',
         data: ticket?.data ?? {},
         attachments: [],
     });
@@ -78,6 +91,8 @@ export function TicketForm({ priorities, types = [], ticket }: Props) {
         setTypeId(value);
         form.setData('ticket_type_id', value);
         form.setData('data', {});
+        form.setData('location_id', '');
+        form.setData('asset_id', '');
     };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -210,6 +225,76 @@ export function TicketForm({ priorities, types = [], ticket }: Props) {
                 </div>
             </div>
 
+            {isSarana && (
+                <div className="grid gap-4 md:grid-cols-2">
+                    <div className="grid gap-1">
+                        <Label htmlFor="location_id" className={fieldLabel}>
+                            Lokasi
+                        </Label>
+                        <Select
+                            value={form.data.location_id}
+                            onValueChange={(value) =>
+                                form.setData('location_id', value)
+                            }
+                        >
+                            <SelectTrigger
+                                id="location_id"
+                                className={selectControl}
+                            >
+                                <SelectValue placeholder="Pilih lokasi" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {locations.map((location) => (
+                                    <SelectItem
+                                        key={location.value}
+                                        value={location.value}
+                                    >
+                                        {location.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.location_id} />
+                    </div>
+
+                    <div className="grid gap-1">
+                        <Label htmlFor="asset_id" className={fieldLabel}>
+                            Aset terkait
+                        </Label>
+                        <Select
+                            value={form.data.asset_id || 'none'}
+                            onValueChange={(value) =>
+                                form.setData(
+                                    'asset_id',
+                                    value === 'none' ? '' : value,
+                                )
+                            }
+                        >
+                            <SelectTrigger
+                                id="asset_id"
+                                className={selectControl}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">
+                                    Belum diketahui
+                                </SelectItem>
+                                {assets.map((asset) => (
+                                    <SelectItem
+                                        key={asset.value}
+                                        value={asset.value}
+                                    >
+                                        {asset.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.asset_id} />
+                    </div>
+                </div>
+            )}
+
             {fields.length > 0 && (
                 <fieldset className="grid gap-4">
                     <legend className="text-sm leading-5 font-medium">
@@ -313,7 +398,7 @@ export function TicketForm({ priorities, types = [], ticket }: Props) {
             {!isEdit && (
                 <div className="grid gap-1">
                     <Label htmlFor="attachments" className={fieldLabel}>
-                        Lampiran
+                        {isSarana ? 'Foto kerusakan' : 'Lampiran'}
                     </Label>
                     <Input
                         id="attachments"

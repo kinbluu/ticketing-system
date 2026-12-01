@@ -2,14 +2,22 @@ import { Head } from '@inertiajs/react';
 
 import { TicketForm } from '@/components/ticket-form';
 import { index } from '@/routes/tickets';
+import type { AssetOption } from '@/types/assets';
 import type { TicketPriorityOption, TicketTypeOption } from '@/types/tickets';
 
 type Props = {
     types: TicketTypeOption[];
     priorities: TicketPriorityOption[];
+    locations: AssetOption[];
+    assets: AssetOption[];
 };
 
-export default function TicketCreate({ types, priorities }: Props) {
+export default function TicketCreate({
+    types,
+    priorities,
+    locations,
+    assets,
+}: Props) {
     return (
         <>
             <Head title="Buat tiket" />
@@ -26,7 +34,12 @@ export default function TicketCreate({ types, priorities }: Props) {
                 </header>
 
                 <section className="rounded-2xl p-5 helpdesk-surface md:p-6">
-                    <TicketForm types={types} priorities={priorities} />
+                    <TicketForm
+                        types={types}
+                        priorities={priorities}
+                        locations={locations}
+                        assets={assets}
+                    />
                 </section>
             </div>
         </>

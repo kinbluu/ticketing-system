@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 3 selesai. Fase 4 sedang dikerjakan.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 4 selesai. Fase 5 sedang dikerjakan.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -56,6 +56,15 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
+
+## Review tautan tiket-aset dan Sarana fase 4
+
+- Form Sarana memakai pemilih lokasi berjenjang dan pemilih aset, menyimpan `tickets.data.location_id`, dan menautkan aset lewat `ticket_assets` (`AST-03`). Lampiran pada form Sarana berlabel **Foto kerusakan**.
+- `TicketAssetController` menautkan dan melepas aset dari detail tiket dengan policy `link` yang sama seperti fase 2.
+- `status_transitions.asset_status` mengisi `in_repair` pada `Diverifikasi → Dikerjakan` dan `active` pada `Dikerjakan → Selesai`. `TransitionTicket` menerapkan status itu ke semua aset tertaut dan menulis `asset_histories` berisi aktor, tiket, dan status lama serta baru, ditambah entri `activity_log` (`AST-04`).
+- Detail tiket menampilkan aset terkait beserta status, kategori, dan lokasinya; detail aset menampilkan tiket yang menautkannya dengan cakupan baca pengguna.
+- Verifikasi: 8 tes Pest baru untuk lokasi dan tautan Sarana, validasi lokasi wajib, tampilan aset pada detail tiket, tautan dan lepas aset, penolakan requester, perubahan status aset beserta riwayat, transisi tanpa status aset, dan daftar tiket pada detail aset. `php artisan test --compact --parallel` lulus 82 tes dengan 739 asersi, `vendor/bin/pint --dirty`, `npm run types:check`, dan `npm run build` lulus.
+- Belum dikerjakan pada fase ini: cetak dan scan QR aset, serta pemeriksaan Chromium yang digabung pada review akhir fase 3–7.
 
 ## Review modul aset fase 3
 

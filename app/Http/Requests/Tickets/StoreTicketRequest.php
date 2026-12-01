@@ -25,7 +25,7 @@ class StoreTicketRequest extends FormRequest
     {
         $type = TicketType::query()->find($this->integer('ticket_type_id'));
 
-        return [
+        $rules = [
             'ticket_type_id' => ['required', 'integer', Rule::exists('ticket_types', 'id')->where('is_active', true)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:5000'],
@@ -36,5 +36,13 @@ class StoreTicketRequest extends FormRequest
             'attachments.*' => ['file', 'mimes:png,jpg,jpeg,pdf,txt,log', 'max:5120'],
             ...$this->fieldRules($type),
         ];
+
+        $rules['location_id'] = $type?->slug === 'sarana'
+            ? ['required', 'integer', Rule::exists('locations', 'id')->where('is_active', true)]
+            : ['nullable', 'integer', Rule::exists('locations', 'id')];
+
+        $rules['asset_id'] = ['nullable', 'integer', Rule::exists('assets', 'id')];
+
+        return $rules;
     }
 }

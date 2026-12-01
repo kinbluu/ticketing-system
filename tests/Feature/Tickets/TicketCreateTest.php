@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\TicketPriority;
+use App\Models\Location;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use App\Models\User;
@@ -51,12 +52,15 @@ test('a ticket gets a per type code, the initial status, and the default team', 
             'environment' => 'Chrome 130 di Windows 11',
         ]);
 
+    $location = Location::factory()->create(['name' => 'Ruang rapat']);
+
     $this->actingAs($requester)->post(route('tickets.store'), [
         'ticket_type_id' => $sarana->id,
         'title' => 'Lampu ruang rapat padam',
         'description' => 'Lampu utama padam sejak pagi.',
         'priority' => 'medium',
-        'data' => ['location' => 'Ruang rapat lantai 3', 'condition' => 'Rusak berat'],
+        'location_id' => $location->id,
+        'data' => ['condition' => 'Rusak berat'],
     ])->assertRedirect();
 
     expect(Ticket::query()->where('ticket_type_id', $sarana->id)->value('code'))->toBe('FAC-0001');

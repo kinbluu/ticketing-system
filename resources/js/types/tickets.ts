@@ -102,6 +102,9 @@ export type TicketPermissions = {
 export type TicketDetail = TicketRow & {
     description: string;
     requester: string;
+    location: string | null;
+    assets: TicketRelatedAsset[];
+    assetOptions: TicketFilterOption[];
     teamId: number | null;
     assigneeId: number | null;
     statusId: number;
@@ -122,7 +125,17 @@ export type TicketDetail = TicketRow & {
 export type TicketTypeOption = {
     id: number;
     name: string;
+    slug: string;
     fields: TicketField[];
+};
+
+export type TicketRelatedAsset = {
+    code: string;
+    name: string;
+    category: string;
+    location: string | null;
+    status: string;
+    statusValue: string;
 };
 
 export type TicketPriorityOption = TicketFilterOption;

@@ -7,6 +7,8 @@ use App\Enums\TicketCommentType;
 use App\Enums\TicketPriority;
 use App\Http\Requests\Tickets\StoreTicketRequest;
 use App\Http\Requests\Tickets\UpdateTicketRequest;
+use App\Models\Asset;
+use App\Models\Location;
 use App\Models\Status;
 use App\Models\Team;
 use App\Models\Ticket;
@@ -42,6 +44,8 @@ class TicketController extends Controller
         return Inertia::render('tickets/create', [
             'types' => $this->typeOptions(),
             'priorities' => $this->priorityOptions(),
+            'locations' => $this->locationOptions(),
+            'assets' => $this->assetOptions(),
         ]);
     }
 
@@ -57,10 +61,20 @@ class TicketController extends Controller
                 'description' => $request->string('description')->value(),
                 'priority' => TicketPriority::from($request->string('priority')->value()),
                 'due_at' => $request->date('due_at'),
-                'data' => $this->ticketData($type, (array) $request->input('data', [])),
+                'data' => $this->ticketData($type, (array) $request->input('data', []), $request->integer('location_id')),
             ],
             array_values((array) $request->file('attachments', [])),
         );
+
+        if ($request->filled('asset_id')) {
+            $ticket->assets()->sync([$request->integer('asset_id')]);
+
+            activity()
+                ->performedOn($ticket)
+                ->causedBy($request->user())
+                ->withProperties(['asset' => Asset::query()->whereKey($request->integer('asset_id'))->value('code')])
+                ->log('Aset terkait ditautkan');
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Tiket '.$ticket->code.' dibuat.']);
 
@@ -76,6 +90,7 @@ class TicketController extends Controller
             'type.fields', 'status', 'team', 'assignee', 'requester',
             'parent.status', 'parent.type',
             'children.status', 'children.type',
+            'assets.category', 'assets.location.parent.parent',
         ]);
 
         $canManage = Gate::allows('update', $ticket);
@@ -133,6 +148,16 @@ class TicketController extends Controller
                     'internalNote' => Gate::allows('addInternalNote', $ticket),
                     'link' => Gate::allows('link', $ticket),
                 ],
+                'assets' => $ticket->assets->map(fn (Asset $asset): array => [
+                    'code' => $asset->code,
+                    'name' => $asset->name,
+                    'category' => $asset->category->name,
+                    'location' => $asset->location?->path(),
+                    'status' => $asset->status->label(),
+                    'statusValue' => $asset->status->value,
+                ])->all(),
+                'assetOptions' => $canManage ? $this->assetOptions() : [],
+                'location' => $this->ticketLocation($ticket),
                 'teams' => $canManage ? $this->teamOptions() : [],
                 'assignees' => $canManage ? $this->assigneeOptions() : [],
             ],
@@ -355,6 +380,7 @@ class TicketController extends Controller
             ->map(fn (TicketType $type): array => [
                 'id' => $type->id,
                 'name' => $type->name,
+                'slug' => $type->slug,
                 'fields' => $this->fieldOptions($type),
             ])
             ->all();
@@ -414,10 +440,55 @@ class TicketController extends Controller
     }
 
     /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function locationOptions(): array
+    {
+        return Location::query()
+            ->where('is_active', true)
+            ->with('parent.parent')
+            ->get()
+            ->map(fn (Location $location): array => [
+                'value' => (string) $location->id,
+                'label' => $location->path(),
+            ])
+            ->sortBy('label')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function assetOptions(): array
+    {
+        return Asset::query()
+            ->with(['category', 'location.parent.parent'])
+            ->orderBy('code')
+            ->get()
+            ->map(fn (Asset $asset): array => [
+                'value' => (string) $asset->id,
+                'label' => $asset->code.' · '.$asset->name.($asset->location === null ? '' : ' · '.$asset->location->path()),
+            ])
+            ->all();
+    }
+
+    private function ticketLocation(Ticket $ticket): ?string
+    {
+        $locationId = $ticket->data['location_id'] ?? null;
+
+        if (! is_numeric($locationId)) {
+            return null;
+        }
+
+        return Location::query()->with('parent.parent')->find((int) $locationId)?->path();
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function ticketData(TicketType $type, array $data): array
+    private function ticketData(TicketType $type, array $data, int $locationId = 0): array
     {
         $values = [];
 
@@ -429,6 +500,10 @@ class TicketController extends Controller
             }
 
             $values[$field->key] = $value;
+        }
+
+        if ($locationId > 0) {
+            $values['location_id'] = $locationId;
         }
 
         return $values;

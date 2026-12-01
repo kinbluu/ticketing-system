@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AssetStatus;
 use App\Models\Status;
 use App\Models\StatusTransition;
 use App\Models\Team;
@@ -62,9 +63,9 @@ class TicketTypeSeeder extends Seeder
 
         $type->transitions()->delete();
 
-        foreach ($transitions as [$from, $to]) {
-            $fromId = $statuses[$from] ?? null;
-            $toId = $statuses[$to] ?? null;
+        foreach ($transitions as $transition) {
+            $fromId = $statuses[$transition[0]] ?? null;
+            $toId = $statuses[$transition[1]] ?? null;
 
             if ($fromId === null || $toId === null) {
                 continue;
@@ -76,7 +77,7 @@ class TicketTypeSeeder extends Seeder
                     'from_status_id' => $fromId,
                     'to_status_id' => $toId,
                 ],
-                ['asset_status' => null],
+                ['asset_status' => $transition[2] ?? null],
             );
         }
     }
@@ -86,6 +87,8 @@ class TicketTypeSeeder extends Seeder
      */
     private function seedFields(TicketType $type, array $fields): void
     {
+        $type->fields()->whereNotIn('key', array_column($fields, 'key'))->delete();
+
         foreach ($fields as $position => $field) {
             $type->fields()->updateOrCreate(
                 ['key' => $field['key']],
@@ -145,11 +148,10 @@ class TicketTypeSeeder extends Seeder
                 ],
                 'transitions' => [
                     ['Dilaporkan', 'Diverifikasi'],
-                    ['Diverifikasi', 'Dikerjakan'],
-                    ['Dikerjakan', 'Selesai'],
+                    ['Diverifikasi', 'Dikerjakan', AssetStatus::InRepair->value],
+                    ['Dikerjakan', 'Selesai', AssetStatus::Active->value],
                 ],
                 'fields' => [
-                    ['key' => 'location', 'label' => 'Lokasi', 'input_type' => 'text', 'required' => true, 'options' => null],
                     ['key' => 'condition', 'label' => 'Kondisi', 'input_type' => 'select', 'required' => true, 'options' => ['Rusak ringan', 'Rusak berat', 'Tidak berfungsi']],
                 ],
             ],
