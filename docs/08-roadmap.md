@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 dan fase 1 selesai. Fase 2 siap ditinjau.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 sampai fase 3 selesai. Fase 4 sedang dikerjakan.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -56,6 +56,16 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
 - Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
+
+## Review modul aset fase 3
+
+- `Location` mendapat `path()` dan `descendantIds()` sehingga Gedung, Lantai, dan Ruangan dapat ditelusuri kembali dari ruangan. `Asset` memakai koleksi media `photos` di disk `local`.
+- Policy `AssetPolicy`, `AssetCategoryPolicy`, dan `LocationPolicy`: seluruh karyawan membaca aset, sedangkan pembuatan, perubahan, penghapusan, dan pengelolaan katalog hanya untuk admin (`D-21`). Foto disajikan lewat route `assets.photo` setelah pemeriksaan izin.
+- Halaman `assets/index`, `assets/create`, `assets/edit`, `assets/show`, dan `assets/catalog`. Daftar memakai Data Table dengan filter status, kategori, lokasi, pencarian kode atau nama atau serial, pengurutan, dan paginasi server (`UI-01`, `AST-01`, `AST-02`).
+- Setiap perubahan status dan atribut aset menulis baris `asset_histories`; perubahan umum juga dicatat di `activity_log` (`AUD-01`). Detail aset menampilkan riwayat, tiket terkait sesuai izin baca, dan asal pembelian.
+- `AssetSeeder` mengisi empat kategori, hierarki dua gedung dengan lantai dan ruangan, serta enam aset contoh.
+- Verifikasi: 16 tes Pest baru untuk baca lintas peran, filter, pengurutan, hierarki lokasi, pembuatan dengan foto, validasi kode dan harga, batas izin tulis, riwayat perubahan, penghapusan, dan route foto. `php artisan test --compact --parallel` lulus 74 tes dengan 685 asersi, `vendor/bin/pint --dirty`, `npm run types:check`, dan `npm run build` lulus.
+- Belum dikerjakan pada fase ini: tautan tiket ke aset, perubahan status aset dari transisi Sarana, cetak dan scan QR, serta pemeriksaan Chromium yang digabung pada review akhir fase 3–7.
 
 ## Grafik dan skill TanStack
 

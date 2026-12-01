@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             DivisionSeeder::class,
             TicketTypeSeeder::class,
             DemoUsersSeeder::class,
+            AssetSeeder::class,
         ]);
 
         User::firstOrCreate(

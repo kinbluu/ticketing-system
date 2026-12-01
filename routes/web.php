@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AssetCatalogController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetPhotoController;
 use App\Http\Controllers\TicketAssignmentController;
 use App\Http\Controllers\TicketAttachmentController;
 use App\Http\Controllers\TicketCommentController;
@@ -13,6 +16,23 @@ Route::get('/', fn () => redirect()->route(Auth::check() ? 'dashboard' : 'login'
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('assets/catalog', [AssetCatalogController::class, 'index'])->name('assets.catalog');
+    Route::post('assets/catalog/categories', [AssetCatalogController::class, 'storeCategory'])->name('assets.categories.store');
+    Route::patch('assets/catalog/categories/{category}', [AssetCatalogController::class, 'updateCategory'])->name('assets.categories.update');
+    Route::delete('assets/catalog/categories/{category}', [AssetCatalogController::class, 'destroyCategory'])->name('assets.categories.destroy');
+    Route::post('assets/catalog/locations', [AssetCatalogController::class, 'storeLocation'])->name('assets.locations.store');
+    Route::patch('assets/catalog/locations/{location}', [AssetCatalogController::class, 'updateLocation'])->name('assets.locations.update');
+    Route::delete('assets/catalog/locations/{location}', [AssetCatalogController::class, 'destroyLocation'])->name('assets.locations.destroy');
+
+    Route::get('assets', [AssetController::class, 'index'])->name('assets.index');
+    Route::get('assets/create', [AssetController::class, 'create'])->name('assets.create');
+    Route::post('assets', [AssetController::class, 'store'])->name('assets.store');
+    Route::get('assets/{asset:code}', [AssetController::class, 'show'])->name('assets.show');
+    Route::get('assets/{asset:code}/edit', [AssetController::class, 'edit'])->name('assets.edit');
+    Route::patch('assets/{asset:code}', [AssetController::class, 'update'])->name('assets.update');
+    Route::delete('assets/{asset:code}', [AssetController::class, 'destroy'])->name('assets.destroy');
+    Route::get('assets/{asset:code}/photo', [AssetPhotoController::class, 'show'])->name('assets.photo');
 
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('tickets/mine', [TicketController::class, 'mine'])->name('tickets.mine');

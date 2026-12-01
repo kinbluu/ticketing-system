@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Boxes,
     Inbox,
     LayoutGrid,
     LogOut,
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { dashboard, logout } from '@/routes';
+import { index as assets } from '@/routes/assets';
 import { edit } from '@/routes/profile';
 import { index as tickets, mine } from '@/routes/tickets';
 import type { NavItem } from '@/types';
@@ -29,6 +31,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Ringkasan', href: dashboard(), icon: LayoutGrid },
     { title: 'Tiket saya', href: mine(), icon: Inbox },
     { title: 'Daftar tiket', href: tickets(), icon: Ticket },
+    { title: 'Inventaris', href: assets(), icon: Boxes },
     { title: 'Pengaturan', href: edit(), icon: SlidersHorizontal },
 ];
 
@@ -38,6 +41,7 @@ export function AppSidebar() {
     const page = usePage();
     const isSettings = page.component.startsWith('settings/');
     const isTickets = page.component.startsWith('tickets/');
+    const isAssets = page.component.startsWith('assets/');
     const isMyTickets = page.url.startsWith('/tickets/mine');
     const closeMobileNavigation = () => setOpenMobile(false);
 
@@ -71,7 +75,9 @@ export function AppSidebar() {
                     currentSection={
                         isSettings
                             ? 'Pengaturan'
-                            : isTickets
+                            : isAssets
+                              ? 'Inventaris'
+                              : isTickets
                               ? isMyTickets
                                   ? 'Tiket saya'
                                   : 'Daftar tiket'

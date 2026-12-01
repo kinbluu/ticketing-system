@@ -38,7 +38,7 @@ class Asset extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('photos');
+        $this->addMediaCollection('photos')->useDisk('local');
     }
 
     /**
@@ -95,5 +95,16 @@ class Asset extends Model implements HasMedia
     public function tickets(): BelongsToMany
     {
         return $this->belongsToMany(Ticket::class, 'ticket_assets')->withTimestamps();
+    }
+
+    public function photoUrl(): ?string
+    {
+        $media = $this->getFirstMedia('photos');
+
+        if ($media === null) {
+            return null;
+        }
+
+        return route('assets.photo', $this->code);
     }
 }
