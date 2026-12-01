@@ -35,18 +35,32 @@ export function statusTone(status: string): TicketTone {
     switch (status.toLowerCase()) {
         case 'in progress':
         case 'dikerjakan':
+        case 'diverifikasi':
+        case 'pembelian':
             return 'info';
+        case 'pending':
         case 'approval':
             return 'warning';
+        case 'resolved':
         case 'selesai':
+        case 'diterima':
             return 'success';
+        case 'ditolak':
+            return 'danger';
         default:
             return 'muted';
     }
 }
 
 export function priorityTone(priority: string): TicketTone {
-    return priority.toLowerCase() === 'tinggi' ? 'warning' : 'muted';
+    switch (priority.toLowerCase()) {
+        case 'kritis':
+            return 'danger';
+        case 'tinggi':
+            return 'warning';
+        default:
+            return 'muted';
+    }
 }
 
 export function slaTone(level: SlaLevel): TicketTone {

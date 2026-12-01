@@ -2,28 +2,206 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Tickets\CreateTicket;
+use App\Enums\TicketCommentType;
+use App\Enums\TicketPriority;
+use App\Http\Requests\Tickets\StoreTicketRequest;
+use App\Http\Requests\Tickets\UpdateTicketRequest;
+use App\Models\Status;
+use App\Models\Team;
+use App\Models\Ticket;
+use App\Models\TicketType;
+use App\Models\TicketTypeField;
 use App\Models\User;
-use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Activitylog\Models\Activity;
 
 class TicketController extends Controller
 {
     private const int PAGE_SIZE = 3;
 
-    /** @var array<int, string> */
-    private const array STATUSES = ['Pending', 'In Progress', 'Dikerjakan', 'Approval', 'Selesai'];
-
-    /** @var array<int, string> */
-    private const array PRIORITIES = ['Tinggi', 'Sedang', 'Rendah'];
-
-    /** @var array<int, string> */
-    private const array TEAMS = ['Dukungan TI', 'Fasilitas', 'Pengadaan'];
+    private const string PRIORITY_ORDER = "CASE tickets.priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 WHEN 'critical' THEN 4 END";
 
     public function index(Request $request): Response
+    {
+        return $this->listing($request, 'all');
+    }
+
+    public function mine(Request $request): Response
+    {
+        return $this->listing($request, 'mine');
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('tickets/create', [
+            'types' => $this->typeOptions(),
+            'priorities' => $this->priorityOptions(),
+        ]);
+    }
+
+    public function store(StoreTicketRequest $request, CreateTicket $createTicket): RedirectResponse
+    {
+        $type = TicketType::query()->findOrFail($request->integer('ticket_type_id'));
+
+        $ticket = $createTicket->handle(
+            $request->user(),
+            $type,
+            [
+                'title' => $request->string('title')->value(),
+                'description' => $request->string('description')->value(),
+                'priority' => TicketPriority::from($request->string('priority')->value()),
+                'due_at' => $request->date('due_at'),
+                'data' => $this->ticketData($type, (array) $request->input('data', [])),
+            ],
+            array_values((array) $request->file('attachments', [])),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Tiket '.$ticket->code.' dibuat.']);
+
+        return to_route('tickets.show', $ticket->code);
+    }
+
+    public function show(Request $request, Ticket $ticket): Response
+    {
+        Gate::authorize('view', $ticket);
+
+        $user = $request->user();
+        $ticket->load([
+            'type.fields', 'status', 'team', 'assignee', 'requester',
+            'parent.status', 'parent.type',
+            'children.status', 'children.type',
+        ]);
+
+        $canManage = Gate::allows('update', $ticket);
+        $sla = $ticket->sla();
+
+        return Inertia::render('tickets/show', [
+            'ticket' => [
+                'code' => $ticket->code,
+                'title' => $ticket->title,
+                'description' => $ticket->description,
+                'type' => $ticket->type->name,
+                'team' => $ticket->team?->name,
+                'teamId' => $ticket->team_id,
+                'assignee' => $ticket->assignee?->name,
+                'assigneeId' => $ticket->assignee_id,
+                'requester' => $ticket->requester->name,
+                'status' => $ticket->status->name,
+                'statusId' => $ticket->status_id,
+                'priority' => $ticket->priority->label(),
+                'sla' => $sla['label'],
+                'slaLevel' => $sla['level'],
+                'dueAt' => $ticket->due_at?->toIso8601String(),
+                'createdAt' => $ticket->created_at?->toIso8601String(),
+                'fields' => $ticket->fieldValues(),
+                'comments' => $ticket->commentsVisibleTo($user)->map(fn ($comment): array => [
+                    'id' => $comment->id,
+                    'internal' => $comment->type === TicketCommentType::Internal,
+                    'author' => $comment->user?->name,
+                    'time' => $comment->created_at?->toIso8601String(),
+                    'body' => $comment->body,
+                ])->all(),
+                'history' => $this->history($ticket, $user),
+                'attachments' => $ticket->getMedia('attachments')->map(fn ($media): array => [
+                    'id' => $media->id,
+                    'name' => $media->file_name,
+                    'size' => $media->human_readable_size,
+                    'url' => route('tickets.attachments.download', ['ticket' => $ticket->code, 'media' => $media->id]),
+                ])->all(),
+                'parent' => $ticket->parent !== null && $ticket->parent->isVisibleTo($user)
+                    ? $this->relatedRow($ticket->parent)
+                    : null,
+                'children' => $ticket->children
+                    ->filter(fn (Ticket $child): bool => $child->isVisibleTo($user))
+                    ->map(fn (Ticket $child): array => $this->relatedRow($child))
+                    ->values()
+                    ->all(),
+                'statusOptions' => $ticket->nextStatuses()->map(fn (Status $status): array => [
+                    'value' => (string) $status->id,
+                    'label' => $status->name,
+                ])->all(),
+                'permissions' => [
+                    'update' => $canManage,
+                    'delete' => Gate::allows('delete', $ticket),
+                    'assign' => Gate::allows('assign', $ticket),
+                    'internalNote' => Gate::allows('addInternalNote', $ticket),
+                    'link' => Gate::allows('link', $ticket),
+                ],
+                'teams' => $canManage ? $this->teamOptions() : [],
+                'assignees' => $canManage ? $this->assigneeOptions() : [],
+            ],
+        ]);
+    }
+
+    public function edit(Ticket $ticket): Response
+    {
+        Gate::authorize('update', $ticket);
+
+        $ticket->load(['type.fields', 'status']);
+
+        return Inertia::render('tickets/edit', [
+            'ticket' => [
+                'code' => $ticket->code,
+                'title' => $ticket->title,
+                'description' => $ticket->description,
+                'type' => $ticket->type->name,
+                'status' => $ticket->status->name,
+                'priority' => $ticket->priority->value,
+                'dueAt' => $ticket->due_at?->format('Y-m-d\TH:i'),
+                'data' => $ticket->data ?? [],
+                'fields' => $this->fieldOptions($ticket->type),
+            ],
+            'priorities' => $this->priorityOptions(),
+        ]);
+    }
+
+    public function update(UpdateTicketRequest $request, Ticket $ticket): RedirectResponse
+    {
+        $type = $ticket->type;
+        $data = $this->ticketData($type, (array) $request->input('data', []));
+
+        $ticket->fill([
+            'title' => $request->string('title')->value(),
+            'description' => $request->string('description')->value(),
+            'priority' => TicketPriority::from($request->string('priority')->value()),
+            'due_at' => $request->date('due_at'),
+            'data' => $data === [] ? null : $data,
+        ])->save();
+
+        activity()
+            ->performedOn($ticket)
+            ->causedBy($request->user())
+            ->log('Tiket diperbarui');
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Perubahan tiket tersimpan.']);
+
+        return back();
+    }
+
+    public function destroy(Request $request, Ticket $ticket): RedirectResponse
+    {
+        Gate::authorize('delete', $ticket);
+
+        activity()
+            ->performedOn($ticket)
+            ->causedBy($request->user())
+            ->log('Tiket dihapus');
+
+        $ticket->clearMediaCollection('attachments');
+        $ticket->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Tiket dihapus.']);
+
+        return to_route('tickets.index');
+    }
+
+    private function listing(Request $request, string $scope): Response
     {
         $user = $request->user();
 
@@ -32,343 +210,239 @@ class TicketController extends Controller
             'status' => (string) $request->query('status', ''),
             'priority' => (string) $request->query('priority', ''),
             'team' => (string) $request->query('team', ''),
+            'type' => (string) $request->query('type', ''),
         ];
 
-        $scope = (string) $request->query('scope', '') === 'mine' ? 'mine' : 'all';
+        [$sort, $direction] = $this->sort($request);
 
-        $tickets = array_values(array_filter(
-            $this->tickets($user),
-            fn (array $ticket): bool => $this->matches($ticket, $filters, $scope, $user),
-        ));
-
-        $total = count($tickets);
-        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
-        $page = min($lastPage, max(1, (int) $request->query('page', 1)));
-        $offset = ($page - 1) * self::PAGE_SIZE;
-
-        $query = array_filter($filters, fn (string $value): bool => $value !== '');
+        $query = Ticket::query()
+            ->visibleTo($user)
+            ->with(['type', 'team', 'assignee', 'status']);
 
         if ($scope === 'mine') {
-            $query['scope'] = 'mine';
-        }
-
-        return Inertia::render('tickets/index', [
-            'tickets' => array_slice($tickets, $offset, self::PAGE_SIZE),
-            'filters' => $filters,
-            'scope' => $scope,
-            'options' => [
-                'statuses' => self::STATUSES,
-                'priorities' => self::PRIORITIES,
-                'teams' => self::TEAMS,
-            ],
-            'pagination' => [
-                'from' => $total === 0 ? 0 : $offset + 1,
-                'to' => $total === 0 ? 0 : $offset + min(self::PAGE_SIZE, $total - $offset),
-                'total' => $total,
-                'previousHref' => $page > 1 ? route('tickets.index', $query + ['page' => $page - 1]) : null,
-                'nextHref' => $page < $lastPage ? route('tickets.index', $query + ['page' => $page + 1]) : null,
-            ],
-        ]);
-    }
-
-    public function show(Request $request, string $code): Response
-    {
-        $ticket = $this->find($code, $request->user());
-
-        abort_if($ticket === null, 404);
-
-        $thread = $this->thread($code);
-
-        return Inertia::render('tickets/show', [
-            'ticket' => [
-                ...$ticket,
-                'status' => $thread['status'] ?? $ticket['status'],
-                'comments' => $thread['comments'],
-                'history' => $thread['history'],
-                'attachments' => $thread['attachments'],
-                'statusOptions' => self::STATUSES,
-            ],
-        ]);
-    }
-
-    public function reply(Request $request, string $code): RedirectResponse
-    {
-        $ticket = $this->find($code, $request->user());
-
-        abort_if($ticket === null, 404);
-
-        $validated = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
-            'visibility' => ['required', Rule::in(['public', 'internal'])],
-        ]);
-
-        $thread = $this->thread($code);
-        $thread['comments'][] = [
-            'internal' => $validated['visibility'] === 'internal',
-            'author' => $request->user()->name,
-            'time' => $this->formatTime(now()),
-            'body' => (string) $validated['body'],
-        ];
-
-        session()->put("helpdesk.tickets.{$code}", $thread);
-
-        return back();
-    }
-
-    public function updateStatus(Request $request, string $code): RedirectResponse
-    {
-        $ticket = $this->find($code, $request->user());
-
-        abort_if($ticket === null, 404);
-
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(self::STATUSES)],
-        ]);
-
-        $next = (string) $validated['status'];
-        $thread = $this->thread($code);
-        $current = $thread['status'] ?? $ticket['status'];
-
-        if ($current !== $next) {
-            $thread['history'][] = [
-                'time' => now()->format('H.i'),
-                'text' => "Status berubah dari {$current} ke {$next}.",
-            ];
-            $thread['status'] = $next;
-
-            session()->put("helpdesk.tickets.{$code}", $thread);
-        }
-
-        return back();
-    }
-
-    /**
-     * Sample ticket rows, replaced by the ticket schema in fase 2.
-     *
-     * @return array<int, array{code: string, title: string, type: string, team: string, assignee: string|null, requester: string, status: string, priority: string, sla: string, slaLevel: string}>
-     */
-    private function tickets(User $user): array
-    {
-        return [
-            [
-                'code' => 'HD-0104',
-                'title' => 'Portal gudang gagal masuk',
-                'type' => 'Bug / Issue',
-                'team' => 'Dukungan TI',
-                'assignee' => $user->name,
-                'requester' => $user->name,
-                'status' => 'In Progress',
-                'priority' => 'Tinggi',
-                'sla' => '45 menit lagi',
-                'slaLevel' => 'soon',
-            ],
-            [
-                'code' => 'HD-0103',
-                'title' => 'Lampu ruang rapat padam',
-                'type' => 'Sarana & Prasarana',
-                'team' => 'Fasilitas',
-                'assignee' => 'Arif Nugraha',
-                'requester' => 'Maya Kartika',
-                'status' => 'Dikerjakan',
-                'priority' => 'Tinggi',
-                'sla' => 'Lewat 20 menit',
-                'slaLevel' => 'overdue',
-            ],
-            [
-                'code' => 'HD-0102',
-                'title' => 'Pengadaan scanner gudang',
-                'type' => 'Purchase',
-                'team' => 'Pengadaan',
-                'assignee' => null,
-                'requester' => 'Yusuf Maulana',
-                'status' => 'Approval',
-                'priority' => 'Sedang',
-                'sla' => 'Besok, 14.00',
-                'slaLevel' => 'calm',
-            ],
-            [
-                'code' => 'HD-0101',
-                'title' => 'Printer lantai 3 macet',
-                'type' => 'Bug / Issue',
-                'team' => 'Dukungan TI',
-                'assignee' => 'Sari Nirmala',
-                'requester' => 'Dimas Prakoso',
-                'status' => 'Dikerjakan',
-                'priority' => 'Sedang',
-                'sla' => '2 jam lagi',
-                'slaLevel' => 'soon',
-            ],
-            [
-                'code' => 'HD-0100',
-                'title' => 'Pengajuan kursi ergonomis',
-                'type' => 'Purchase',
-                'team' => 'Pengadaan',
-                'assignee' => $user->name,
-                'requester' => $user->name,
-                'status' => 'Selesai',
-                'priority' => 'Rendah',
-                'sla' => 'Selesai',
-                'slaLevel' => 'calm',
-            ],
-            [
-                'code' => 'HD-0099',
-                'title' => 'Akses VPN terputus',
-                'type' => 'Bug / Issue',
-                'team' => 'Dukungan TI',
-                'assignee' => null,
-                'requester' => 'Rizky Ananda',
-                'status' => 'Pending',
-                'priority' => 'Tinggi',
-                'sla' => 'Lewat 2 hari',
-                'slaLevel' => 'overdue',
-            ],
-        ];
-    }
-
-    /**
-     * @param  array{code: string, title: string, type: string, team: string, assignee: string|null, requester: string, status: string, priority: string, sla: string, slaLevel: string}  $ticket
-     * @param  array{search: string, status: string, priority: string, team: string}  $filters
-     */
-    private function matches(array $ticket, array $filters, string $scope, User $user): bool
-    {
-        if ($scope === 'mine' && $ticket['assignee'] !== $user->name) {
-            return false;
-        }
-
-        if ($filters['status'] !== '' && $ticket['status'] !== $filters['status']) {
-            return false;
-        }
-
-        if ($filters['priority'] !== '' && $ticket['priority'] !== $filters['priority']) {
-            return false;
-        }
-
-        if ($filters['team'] !== '' && $ticket['team'] !== $filters['team']) {
-            return false;
+            $query->where('requester_id', $user->id);
         }
 
         if ($filters['search'] !== '') {
-            $haystack = "{$ticket['code']} {$ticket['title']}";
-
-            if (mb_stripos($haystack, $filters['search']) === false) {
-                return false;
-            }
+            $search = $filters['search'];
+            $query->where(function (Builder $query) use ($search): void {
+                $query->where('tickets.code', 'like', '%'.$search.'%')
+                    ->orWhere('tickets.title', 'like', '%'.$search.'%');
+            });
         }
 
-        return true;
-    }
-
-    /**
-     * @return array{code: string, title: string, type: string, team: string, assignee: string|null, requester: string, status: string, priority: string, sla: string, slaLevel: string}|null
-     */
-    private function find(string $code, User $user): ?array
-    {
-        foreach ($this->tickets($user) as $ticket) {
-            if ($ticket['code'] === $code) {
-                return $ticket;
-            }
+        if ($filters['status'] !== '') {
+            $status = $filters['status'];
+            $query->whereHas('status', fn (Builder $statusQuery) => $statusQuery->where('name', $status));
         }
 
-        return null;
+        $priority = TicketPriority::tryFrom($filters['priority']);
+
+        if ($priority !== null) {
+            $query->where('tickets.priority', $priority->value);
+        }
+
+        if (ctype_digit($filters['team'])) {
+            $query->where('tickets.team_id', (int) $filters['team']);
+        }
+
+        if (ctype_digit($filters['type'])) {
+            $query->where('tickets.ticket_type_id', (int) $filters['type']);
+        }
+
+        match ($sort) {
+            'status' => $query->orderBy(
+                Status::query()->select('sort_order')->whereColumn('statuses.id', 'tickets.status_id'),
+                $direction,
+            ),
+            'priority' => $query->orderByRaw($direction === 'asc' ? self::PRIORITY_ORDER.' asc' : self::PRIORITY_ORDER.' desc'),
+            default => $query->orderBy('tickets.'.$sort, $direction),
+        };
+
+        $tickets = $query
+            ->orderBy('tickets.id', $direction)
+            ->paginate(self::PAGE_SIZE)
+            ->withQueryString()
+            ->through(fn (Ticket $ticket): array => $this->row($ticket));
+
+        return Inertia::render('tickets/index', [
+            'tickets' => $tickets->items(),
+            'filters' => $filters,
+            'scope' => $scope,
+            'sort' => $sort,
+            'direction' => $direction,
+            'options' => [
+                'statuses' => Status::query()->orderBy('name')->distinct()->pluck('name')->all(),
+                'priorities' => $this->priorityOptions(),
+                'teams' => $this->teamOptions(),
+                'types' => TicketType::query()->orderBy('name')->get()->map(fn (TicketType $type): array => [
+                    'value' => (string) $type->id,
+                    'label' => $type->name,
+                ])->all(),
+            ],
+            'pagination' => [
+                'from' => $tickets->firstItem() ?? 0,
+                'to' => $tickets->lastItem() ?? 0,
+                'total' => $tickets->total(),
+                'previousHref' => $tickets->previousPageUrl(),
+                'nextHref' => $tickets->nextPageUrl(),
+            ],
+        ]);
     }
 
     /**
-     * Conversation state for one ticket, kept in the session while the ticket
-     * module has no database source.
-     *
-     * @return array{comments: array<int, array{internal: bool, author: string|null, time: string|null, body: string}>, history: array<int, array{time: string, text: string}>, attachments: array<int, string>, status?: string}
+     * @return array{code: string, title: string, type: string, team: string|null, assignee: string|null, status: string, priority: string, sla: string, slaLevel: 'overdue'|'soon'|'calm'}
      */
-    private function thread(string $code): array
+    private function row(Ticket $ticket): array
     {
-        $default = $this->threads()[$code] ?? ['comments' => [], 'history' => [], 'attachments' => []];
+        $sla = $ticket->sla();
 
-        /** @var array{comments?: array<int, array{internal: bool, author: string|null, time: string|null, body: string}>, history?: array<int, array{time: string, text: string}>, attachments?: array<int, string>, status?: string} $stored */
-        $stored = session()->get("helpdesk.tickets.{$code}", []);
-
-        return array_merge($default, $stored);
+        return [
+            'code' => $ticket->code,
+            'title' => $ticket->title,
+            'type' => $ticket->type->name,
+            'team' => $ticket->team?->name,
+            'assignee' => $ticket->assignee?->name,
+            'status' => $ticket->status->name,
+            'priority' => $ticket->priority->label(),
+            'sla' => $sla['label'],
+            'slaLevel' => $sla['level'],
+        ];
     }
 
     /**
-     * @return array<string, array{comments: array<int, array{internal: bool, author: string|null, time: string|null, body: string}>, history: array<int, array{time: string, text: string}>, attachments: array<int, string>}>
+     * @return array{code: string, title: string, status: string, type: string}
      */
-    private function threads(): array
+    private function relatedRow(Ticket $ticket): array
     {
         return [
-            'HD-0104' => [
-                'comments' => [
-                    [
-                        'internal' => false,
-                        'author' => 'Test User',
-                        'time' => '18 Mei 2026 · 09.10',
-                        'body' => 'Portal mengembalikan saya ke halaman masuk setelah memasukkan kata sandi.',
-                    ],
-                    [
-                        'internal' => true,
-                        'author' => null,
-                        'time' => null,
-                        'body' => 'Tim Dukungan TI mencoba mereproduksi kendala pada dua akun uji.',
-                    ],
-                ],
-                'history' => [
-                    [
-                        'time' => '10.05',
-                        'text' => 'Status berubah dari Open ke In Progress.',
-                    ],
-                ],
-                'attachments' => ['kendala-portal.png'],
-            ],
-            'HD-0103' => [
-                'comments' => [
-                    [
-                        'internal' => false,
-                        'author' => 'Maya Kartika',
-                        'time' => '17 Mei 2026 · 15.40',
-                        'body' => 'Lampu ruang rapat utama padam sejak pagi, saklar sudah dicoba dua kali.',
-                    ],
-                ],
-                'history' => [],
-                'attachments' => [],
-            ],
-            'HD-0102' => [
-                'comments' => [],
-                'history' => [],
-                'attachments' => [],
-            ],
-            'HD-0101' => [
-                'comments' => [],
-                'history' => [],
-                'attachments' => [],
-            ],
-            'HD-0100' => [
-                'comments' => [],
-                'history' => [],
-                'attachments' => [],
-            ],
-            'HD-0099' => [
-                'comments' => [],
-                'history' => [],
-                'attachments' => [],
-            ],
+            'code' => $ticket->code,
+            'title' => $ticket->title,
+            'status' => $ticket->status->name,
+            'type' => $ticket->type->name,
         ];
     }
 
-    private function formatTime(CarbonInterface $time): string
+    /**
+     * @return array<int, array{time: string, text: string}>
+     */
+    private function history(Ticket $ticket, User $user): array
     {
-        $months = [
-            1 => 'Januari',
-            'Februari',
-            'Maret',
-            'April',
-            'Mei',
-            'Juni',
-            'Juli',
-            'Agustus',
-            'September',
-            'Oktober',
-            'November',
-            'Desember',
-        ];
+        return Activity::query()
+            ->forSubject($ticket)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Activity $activity): bool => $ticket->isStaffedBy($user)
+                || ! (bool) ($activity->properties['internal'] ?? false))
+            ->map(fn (Activity $activity): array => [
+                'time' => $activity->created_at?->toIso8601String(),
+                'text' => (string) $activity->description,
+            ])
+            ->all();
+    }
 
-        return sprintf('%d %s %d · %s', $time->day, $months[$time->month], $time->year, $time->format('H.i'));
+    /**
+     * @return array<int, array{id: int, name: string, fields: array<int, array<string, mixed>>}>
+     */
+    private function typeOptions(): array
+    {
+        return TicketType::query()
+            ->where('is_active', true)
+            ->with('fields')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (TicketType $type): array => [
+                'id' => $type->id,
+                'name' => $type->name,
+                'fields' => $this->fieldOptions($type),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, inputType: string, required: bool, options: array<int, string>}>
+     */
+    private function fieldOptions(TicketType $type): array
+    {
+        return $type->fields
+            ->map(fn (TicketTypeField $field): array => [
+                'key' => $field->key,
+                'label' => $field->label,
+                'inputType' => $field->input_type,
+                'required' => $field->is_required,
+                'options' => array_values(array_map(strval(...), $field->options ?? [])),
+            ])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function priorityOptions(): array
+    {
+        return array_map(fn (TicketPriority $priority): array => [
+            'value' => $priority->value,
+            'label' => $priority->label(),
+        ], TicketPriority::cases());
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function teamOptions(): array
+    {
+        return Team::query()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Team $team): array => ['value' => (string) $team->id, 'label' => $team->name])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function assigneeOptions(): array
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->whereIn('role', ['agent', 'admin'])
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $user): array => ['value' => (string) $user->id, 'label' => $user->name])
+            ->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function ticketData(TicketType $type, array $data): array
+    {
+        $values = [];
+
+        foreach ($type->fields as $field) {
+            $value = $data[$field->key] ?? null;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $values[$field->key] = $value;
+        }
+
+        return $values;
+    }
+
+    /**
+     * @return array{0: string, 1: 'asc'|'desc'}
+     */
+    private function sort(Request $request): array
+    {
+        $allowed = ['code', 'title', 'status', 'priority', 'due_at', 'created_at'];
+        $sort = (string) $request->query('sort', 'created_at');
+        $direction = strtolower((string) $request->query('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        return [in_array($sort, $allowed, true) ? $sort : 'created_at', $direction];
     }
 }

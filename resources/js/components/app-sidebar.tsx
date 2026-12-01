@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    Inbox,
     LayoutGrid,
     LogOut,
     SlidersHorizontal,
@@ -21,20 +22,23 @@ import {
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { dashboard, logout } from '@/routes';
 import { edit } from '@/routes/profile';
-import { index as tickets } from '@/routes/tickets';
+import { index as tickets, mine } from '@/routes/tickets';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Ringkasan', href: dashboard(), icon: LayoutGrid },
-    { title: 'Tiket', href: tickets(), icon: Ticket },
+    { title: 'Tiket saya', href: mine(), icon: Inbox },
+    { title: 'Daftar tiket', href: tickets(), icon: Ticket },
     { title: 'Pengaturan', href: edit(), icon: SlidersHorizontal },
 ];
 
 export function AppSidebar() {
     const cleanup = useMobileNavigation();
     const { setOpenMobile } = useSidebar();
-    const isSettings = usePage().component.startsWith('settings/');
-    const isTickets = usePage().component.startsWith('tickets/');
+    const page = usePage();
+    const isSettings = page.component.startsWith('settings/');
+    const isTickets = page.component.startsWith('tickets/');
+    const isMyTickets = page.url.startsWith('/tickets/mine');
     const closeMobileNavigation = () => setOpenMobile(false);
 
     return (
@@ -68,7 +72,9 @@ export function AppSidebar() {
                         isSettings
                             ? 'Pengaturan'
                             : isTickets
-                              ? 'Tiket'
+                              ? isMyTickets
+                                  ? 'Tiket saya'
+                                  : 'Daftar tiket'
                               : undefined
                     }
                 />

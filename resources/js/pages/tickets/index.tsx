@@ -8,6 +8,7 @@ import {
     statusTone,
 } from '@/components/ticket-badge';
 import { Button } from '@/components/ui/button';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -16,7 +17,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { index, show } from '@/routes/tickets';
+import { create, index, show } from '@/routes/tickets';
 import type {
     TicketFilterOptions,
     TicketFilters,
@@ -28,6 +29,8 @@ type Props = {
     tickets: TicketRow[];
     filters: TicketFilters;
     scope: 'all' | 'mine';
+    sort: string;
+    direction: 'asc' | 'desc';
     options: TicketFilterOptions;
     pagination: TicketPagination;
 };
@@ -35,12 +38,12 @@ type Props = {
 const secondaryControl =
     'h-11 rounded-md px-4 ring-1 ring-foreground/10 ring-inset';
 
-const cell = 'pr-6 align-middle';
-
 const mutedLabel = 'text-sm leading-5 text-muted-foreground';
 
 function toQuery(
     filters: TicketFilters,
+    sort: string,
+    direction: 'asc' | 'desc',
     scope: 'all' | 'mine',
 ): Record<string, string> {
     const query: Record<string, string> = {};
@@ -50,6 +53,9 @@ function toQuery(
             query[key] = value;
         }
     }
+
+    query.sort = sort;
+    query.direction = direction;
 
     if (scope === 'mine') {
         query.scope = 'mine';
@@ -62,6 +68,8 @@ export default function TicketIndex({
     tickets,
     filters,
     scope,
+    sort,
+    direction,
     options,
     pagination,
 }: Props) {
@@ -71,7 +79,8 @@ export default function TicketIndex({
         filters.search !== '' ||
         filters.status !== '' ||
         filters.priority !== '' ||
-        filters.team !== '';
+        filters.team !== '' ||
+        filters.type !== '';
 
     useEffect(() => {
         if (search === filters.search) {
@@ -79,20 +88,24 @@ export default function TicketIndex({
         }
 
         const timer = setTimeout(() => {
-            router.get(index().url, toQuery({ ...filters, search }, scope), {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            });
+            router.get(
+                index().url,
+                toQuery({ ...filters, search }, sort, direction, scope),
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            );
         }, 350);
 
         return () => clearTimeout(timer);
-    }, [search, filters, scope]);
+    }, [search, filters, sort, direction, scope]);
 
     const applyFilters = (next: Partial<TicketFilters>) => {
         router.get(
             index().url,
-            toQuery({ ...filters, search, ...next }, scope),
+            toQuery({ ...filters, search, ...next }, sort, direction, scope),
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -100,6 +113,99 @@ export default function TicketIndex({
             },
         );
     };
+
+    const changeSort = (column: string) => {
+        const nextDirection =
+            sort === column && direction === 'asc' ? 'desc' : 'asc';
+
+        router.get(
+            index().url,
+            toQuery(filters, column, nextDirection, scope),
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const columns: DataTableColumn<TicketRow>[] = [
+        {
+            accessorKey: 'code',
+            header: 'Kode',
+            cell: ({ row }) => (
+                <Link
+                    href={show(row.original.code)}
+                    prefetch
+                    className="font-mono text-sm font-semibold text-accent-foreground hover:underline"
+                >
+                    {row.original.code}
+                </Link>
+            ),
+        },
+        {
+            accessorKey: 'title',
+            header: 'Tiket',
+            cell: ({ row }) => (
+                <span className="text-sm font-medium">
+                    {row.original.title}
+                </span>
+            ),
+        },
+        {
+            accessorKey: 'type',
+            header: 'Jenis',
+            cell: ({ row }) => (
+                <span className="text-sm">{row.original.type}</span>
+            ),
+        },
+        {
+            accessorKey: 'team',
+            header: 'Tim',
+            cell: ({ row }) => (
+                <span className="text-sm">
+                    {row.original.team ?? 'Belum ada tim'}
+                </span>
+            ),
+        },
+        {
+            accessorKey: 'assignee',
+            header: 'Assignee',
+            cell: ({ row }) => (
+                <span className="text-sm">
+                    {row.original.assignee ?? 'Belum ditugaskan'}
+                </span>
+            ),
+        },
+        {
+            accessorKey: 'status',
+            header: 'Status',
+            cell: ({ row }) => (
+                <TicketBadge tone={statusTone(row.original.status)}>
+                    {row.original.status}
+                </TicketBadge>
+            ),
+        },
+        {
+            accessorKey: 'priority',
+            header: 'Prioritas',
+            cell: ({ row }) => (
+                <TicketBadge tone={priorityTone(row.original.priority)}>
+                    {row.original.priority}
+                </TicketBadge>
+            ),
+        },
+        {
+            id: 'due_at',
+            accessorFn: (row) => row.sla,
+            header: 'SLA',
+            cell: ({ row }) => (
+                <TicketBadge tone={slaTone(row.original.slaLevel)}>
+                    {row.original.sla}
+                </TicketBadge>
+            ),
+        },
+    ];
 
     const emptyTitle = hasFilters
         ? 'Tidak ada tiket yang cocok'
@@ -109,7 +215,7 @@ export default function TicketIndex({
     const emptyCopy = hasFilters
         ? 'Ubah kata kunci, atau kosongkan filter untuk melihat semua tiket.'
         : isMine
-          ? 'Tiket muncul di sini setelah tim menugaskannya kepadamu.'
+          ? 'Tiket yang kamu ajukan akan muncul di sini.'
           : 'Tiket baru akan tampil di sini setelah dibuat.';
 
     return (
@@ -124,21 +230,26 @@ export default function TicketIndex({
                         </h1>
                         <p className="max-w-[68ch] text-[15px] leading-[22px] text-muted-foreground">
                             {isMine
-                                ? 'Tiket yang ditugaskan kepadamu, lengkap dengan status, prioritas, dan tenggat SLA.'
-                                : 'Cari tiket dalam cakupan tim, lalu saring berdasarkan status, prioritas, atau SLA.'}
+                                ? 'Tiket yang kamu ajukan, lengkap dengan status, prioritas, dan tenggat SLA.'
+                                : 'Cari tiket dalam cakupan aksesmu, lalu saring berdasarkan jenis, status, prioritas, atau tenggat.'}
                         </p>
                     </div>
 
-                    <Link
-                        href={
-                            isMine
-                                ? index()
-                                : index({ query: { scope: 'mine' } })
-                        }
-                        className="inline-flex h-11 items-center text-sm font-medium text-primary hover:underline"
-                    >
-                        {isMine ? 'Semua tiket' : 'Tiket saya'}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                            href={
+                                isMine
+                                    ? index()
+                                    : index({ query: { scope: 'mine' } })
+                            }
+                            className="inline-flex h-11 items-center text-sm font-medium text-primary hover:underline"
+                        >
+                            {isMine ? 'Semua tiket' : 'Tiket saya'}
+                        </Link>
+                        <Button asChild className="h-11 rounded-md px-4">
+                            <Link href={create()}>Buat tiket</Link>
+                        </Button>
+                    </div>
                 </header>
 
                 <section className="rounded-2xl px-3 pt-2.5 pb-3 helpdesk-surface">
@@ -146,7 +257,7 @@ export default function TicketIndex({
                         Filter
                     </h2>
 
-                    <div className="grid gap-3 md:grid-cols-[1.48fr_1fr_1fr_1.33fr] md:gap-4">
+                    <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr] md:gap-4">
                         <div className="grid gap-1">
                             <label
                                 htmlFor="ticket-search"
@@ -227,10 +338,10 @@ export default function TicketIndex({
                                     </SelectItem>
                                     {options.priorities.map((priority) => (
                                         <SelectItem
-                                            key={priority}
-                                            value={priority}
+                                            key={priority.value}
+                                            value={priority.value}
                                         >
-                                            {priority}
+                                            {priority.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -260,8 +371,45 @@ export default function TicketIndex({
                                         Semua tim
                                     </SelectItem>
                                     {options.teams.map((team) => (
-                                        <SelectItem key={team} value={team}>
-                                            {team}
+                                        <SelectItem
+                                            key={team.value}
+                                            value={team.value}
+                                        >
+                                            {team.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="grid gap-1">
+                            <label htmlFor="ticket-type" className={mutedLabel}>
+                                Jenis tiket
+                            </label>
+                            <Select
+                                value={filters.type || 'all'}
+                                onValueChange={(value) =>
+                                    applyFilters({
+                                        type: value === 'all' ? '' : value,
+                                    })
+                                }
+                            >
+                                <SelectTrigger
+                                    id="ticket-type"
+                                    className="h-11 w-full rounded-md bg-card px-3"
+                                >
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        Semua jenis
+                                    </SelectItem>
+                                    {options.types.map((type) => (
+                                        <SelectItem
+                                            key={type.value}
+                                            value={type.value}
+                                        >
+                                            {type.label}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -271,256 +419,148 @@ export default function TicketIndex({
                 </section>
 
                 <section className="overflow-hidden rounded-2xl helpdesk-surface">
-                    {tickets.length === 0 ? (
-                        <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
-                            <p className="text-sm font-medium">{emptyTitle}</p>
-                            <p className="max-w-[44ch] text-sm leading-5 text-muted-foreground">
-                                {emptyCopy}
-                            </p>
-                            {(hasFilters || isMine) && (
-                                <Button
-                                    variant="secondary"
-                                    className={`${secondaryControl} mt-2`}
-                                    asChild
-                                >
-                                    <Link href={index()}>
-                                        Lihat semua tiket
-                                    </Link>
-                                </Button>
-                            )}
-                        </div>
-                    ) : (
-                        <>
-                            <div className="hidden md:block">
-                                <table className="w-full table-fixed border-collapse text-left">
-                                    <thead>
-                                        <tr className="h-12 border-b border-border bg-subtle">
-                                            <th
-                                                scope="col"
-                                                className="w-[136px] pr-6 pl-4 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Kode
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[244px] pr-6 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Tiket
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[148px] pr-6 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Tim
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[148px] pr-6 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Assignee
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[132px] pr-6 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Status
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[112px] pr-6 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                Prioritas
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="w-[192px] pr-2 text-sm leading-5 font-medium text-muted-foreground"
-                                            >
-                                                SLA
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {tickets.map((ticket) => (
-                                            <tr
-                                                key={ticket.code}
-                                                className="h-16 border-t border-border"
-                                            >
-                                                <td className={`${cell} pl-4`}>
-                                                    <Link
-                                                        href={show(ticket.code)}
-                                                        prefetch
-                                                        className="font-mono text-sm font-semibold text-accent-foreground hover:underline"
-                                                    >
-                                                        {ticket.code}
-                                                    </Link>
-                                                </td>
-                                                <td
-                                                    className={`${cell} text-sm font-medium`}
-                                                >
-                                                    {ticket.title}
-                                                </td>
-                                                <td
-                                                    className={`${cell} text-sm`}
-                                                >
-                                                    {ticket.team}
-                                                </td>
-                                                <td
-                                                    className={`${cell} text-sm`}
-                                                >
-                                                    {ticket.assignee ??
-                                                        'Belum ditugaskan'}
-                                                </td>
-                                                <td className={cell}>
-                                                    <TicketBadge
-                                                        tone={statusTone(
-                                                            ticket.status,
-                                                        )}
-                                                    >
-                                                        {ticket.status}
-                                                    </TicketBadge>
-                                                </td>
-                                                <td className={cell}>
-                                                    <TicketBadge
-                                                        tone={priorityTone(
-                                                            ticket.priority,
-                                                        )}
-                                                    >
-                                                        {ticket.priority}
-                                                    </TicketBadge>
-                                                </td>
-                                                <td className="pr-2 align-middle">
-                                                    <TicketBadge
-                                                        tone={slaTone(
-                                                            ticket.slaLevel,
-                                                        )}
-                                                    >
-                                                        {ticket.sla}
-                                                    </TicketBadge>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                    <DataTable
+                        columns={columns}
+                        data={tickets}
+                        sort={{ column: sort, direction }}
+                        onSort={changeSort}
+                        sortableColumns={[
+                            'code',
+                            'title',
+                            'status',
+                            'priority',
+                            'due_at',
+                        ]}
+                        widths={{
+                            code: 128,
+                            title: 232,
+                            type: 132,
+                            team: 132,
+                            assignee: 148,
+                            status: 132,
+                            priority: 108,
+                            due_at: 172,
+                        }}
+                        getRowKey={(ticket) => ticket.code}
+                        empty={
+                            <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
+                                <p className="text-sm font-medium">
+                                    {emptyTitle}
+                                </p>
+                                <p className="max-w-[44ch] text-sm leading-5 text-muted-foreground">
+                                    {emptyCopy}
+                                </p>
+                                {hasFilters ? (
+                                    <Button
+                                        variant="secondary"
+                                        className={`${secondaryControl} mt-2`}
+                                        asChild
+                                    >
+                                        <Link href={index()}>
+                                            Lihat semua tiket
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        className="mt-2 h-11 rounded-md px-4"
+                                        asChild
+                                    >
+                                        <Link href={create()}>Buat tiket</Link>
+                                    </Button>
+                                )}
                             </div>
+                        }
+                        renderMobileRow={(ticket) => (
+                            <div className="grid gap-2 rounded-xl p-4 helpdesk-surface">
+                                <Link
+                                    href={show(ticket.code)}
+                                    className="text-base leading-6 font-medium text-primary"
+                                >
+                                    {ticket.title}
+                                </Link>
+                                <div className="grid gap-0.5 text-sm leading-5 text-muted-foreground">
+                                    <p>
+                                        <span className="font-mono">
+                                            {ticket.code}
+                                        </span>
+                                        {' · '}
+                                        {ticket.type}
+                                    </p>
+                                    <p>
+                                        {ticket.team ?? 'Belum ada tim'}
+                                        {' · '}
+                                        {ticket.assignee ?? 'Belum ditugaskan'}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap gap-2 pt-1">
+                                    <TicketBadge
+                                        tone={statusTone(ticket.status)}
+                                    >
+                                        {ticket.status}
+                                    </TicketBadge>
+                                    <TicketBadge
+                                        tone={priorityTone(ticket.priority)}
+                                    >
+                                        {ticket.priority}
+                                    </TicketBadge>
+                                    <TicketBadge
+                                        tone={slaTone(ticket.slaLevel)}
+                                    >
+                                        {ticket.sla}
+                                    </TicketBadge>
+                                </div>
+                            </div>
+                        )}
+                    />
 
-                            <ul className="grid gap-3 p-3 md:hidden">
-                                {tickets.map((ticket) => (
-                                    <li
-                                        key={ticket.code}
-                                        className="grid gap-2 rounded-xl p-4 helpdesk-surface"
+                    {tickets.length > 0 && (
+                        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                            <p className="text-sm leading-5 text-muted-foreground">
+                                Menampilkan {pagination.from}–{pagination.to}{' '}
+                                dari {pagination.total} tiket
+                            </p>
+                            <div className="flex gap-2">
+                                {pagination.previousHref ? (
+                                    <Button
+                                        variant="secondary"
+                                        className="h-10 rounded-md px-3"
+                                        asChild
                                     >
                                         <Link
-                                            href={show(ticket.code)}
-                                            className="text-base leading-6 font-medium text-primary"
+                                            href={pagination.previousHref}
+                                            preserveScroll
                                         >
-                                            {ticket.title}
+                                            Sebelumnya
                                         </Link>
-                                        <div className="grid gap-0.5 text-sm leading-5 text-muted-foreground">
-                                            <p>
-                                                <span className="font-mono">
-                                                    {ticket.code}
-                                                </span>
-                                                {' · '}
-                                                {ticket.type}
-                                            </p>
-                                            <p>
-                                                {ticket.team}
-                                                {' · '}
-                                                {ticket.assignee ??
-                                                    'Belum ditugaskan'}
-                                            </p>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2 pt-1">
-                                            <TicketBadge
-                                                tone={statusTone(ticket.status)}
-                                            >
-                                                {ticket.status}
-                                            </TicketBadge>
-                                            <TicketBadge
-                                                tone={priorityTone(
-                                                    ticket.priority,
-                                                )}
-                                            >
-                                                {ticket.priority}
-                                            </TicketBadge>
-                                            <TicketBadge
-                                                tone={slaTone(ticket.slaLevel)}
-                                            >
-                                                {ticket.sla}
-                                            </TicketBadge>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
+                                    </Button>
+                                ) : (
+                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
+                                        Sebelumnya
+                                    </span>
+                                )}
+                                {pagination.nextHref ? (
+                                    <Button
+                                        variant="secondary"
+                                        className="h-10 rounded-md px-3"
+                                        asChild
+                                    >
+                                        <Link
+                                            href={pagination.nextHref}
+                                            preserveScroll
+                                        >
+                                            Berikutnya
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <span className="inline-flex h-10 items-center rounded-md px-3 text-sm text-muted-foreground">
+                                        Berikutnya
+                                    </span>
+                                )}
+                            </div>
+                        </footer>
                     )}
                 </section>
-
-                {pagination.total > 0 && (
-                    <nav
-                        aria-label="Paginasi daftar tiket"
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 helpdesk-surface"
-                    >
-                        <p className="text-sm leading-5 text-muted-foreground">
-                            Menampilkan {pagination.from}–{pagination.to} dari{' '}
-                            {pagination.total} tiket
-                        </p>
-                        <div className="flex gap-3">
-                            {pagination.previousHref ? (
-                                <Button
-                                    variant="secondary"
-                                    className={secondaryControl}
-                                    asChild
-                                >
-                                    <Link
-                                        href={pagination.previousHref}
-                                        preserveScroll
-                                    >
-                                        Sebelumnya
-                                    </Link>
-                                </Button>
-                            ) : (
-                                <Button
-                                    variant="secondary"
-                                    className={secondaryControl}
-                                    disabled
-                                >
-                                    Sebelumnya
-                                </Button>
-                            )}
-                            {pagination.nextHref ? (
-                                <Button
-                                    variant="secondary"
-                                    className={secondaryControl}
-                                    asChild
-                                >
-                                    <Link
-                                        href={pagination.nextHref}
-                                        preserveScroll
-                                    >
-                                        Berikutnya
-                                    </Link>
-                                </Button>
-                            ) : (
-                                <Button
-                                    variant="secondary"
-                                    className={secondaryControl}
-                                    disabled
-                                >
-                                    Berikutnya
-                                </Button>
-                            )}
-                        </div>
-                    </nav>
-                )}
             </div>
         </>
     );
 }
-
-TicketIndex.layout = {
-    breadcrumbs: [
-        { title: 'Tiket', href: index() },
-        { title: 'Daftar tiket', href: index() },
-    ],
-};

@@ -1,10 +1,21 @@
-import { Form, Head } from '@inertiajs/react';
-import { TicketIcon } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Paperclip, Pencil, TicketIcon, Trash2 } from 'lucide-react';
+import { type FormEvent } from 'react';
 
-import TicketController from '@/actions/App/Http/Controllers/TicketController';
+import TicketAssignmentController from '@/actions/App/Http/Controllers/TicketAssignmentController';
+import TicketAttachmentController from '@/actions/App/Http/Controllers/TicketAttachmentController';
+import TicketCommentController from '@/actions/App/Http/Controllers/TicketCommentController';
+import TicketParentController from '@/actions/App/Http/Controllers/TicketParentController';
+import TicketStatusController from '@/actions/App/Http/Controllers/TicketStatusController';
 import InputError from '@/components/input-error';
-import { TicketBadge, statusTone } from '@/components/ticket-badge';
+import {
+    TicketBadge,
+    priorityTone,
+    slaTone,
+    statusTone,
+} from '@/components/ticket-badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -14,7 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { index } from '@/routes/tickets';
+import { destroy, edit, index, show } from '@/routes/tickets';
 import type { TicketDetail } from '@/types/tickets';
 
 type Props = {
@@ -25,38 +36,168 @@ const fieldLabel = 'text-sm leading-5 font-normal text-muted-foreground';
 
 const control = 'h-11 rounded-md bg-card px-3 text-sm shadow-none';
 
+const cardHeading = 'text-base leading-5 font-medium';
+
 export default function TicketShow({ ticket }: Props) {
+    const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+
+    const formatDate = (value: string | null) =>
+        value ? dateFormatter.format(new Date(value)) : '—';
+
+    const reply = useForm({ type: 'public', body: '' });
+    const statusForm = useForm({
+        status_id: ticket.statusOptions[0]?.value ?? '',
+    });
+    const assignment = useForm({
+        team_id: ticket.teamId ? String(ticket.teamId) : 'none',
+        assignee_id: ticket.assigneeId ? String(ticket.assigneeId) : 'none',
+    });
+    const attachmentForm = useForm<{ attachments: File[] }>({
+        attachments: [],
+    });
+    const parentForm = useForm({ parent_code: '' });
+
     const metadata: Array<[string, string]> = [
         ['Jenis', ticket.type],
-        ['Prioritas', ticket.priority],
-        ['SLA', ticket.sla],
         ['Pelapor', ticket.requester],
-        ['Tim', ticket.team],
+        ['Tim', ticket.team ?? 'Belum ditetapkan'],
         ['Assignee', ticket.assignee ?? 'Belum ditugaskan'],
+        ['Tenggat', formatDate(ticket.dueAt)],
+        ['Dibuat', formatDate(ticket.createdAt)],
     ];
+
+    const submitReply = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        reply.post(TicketCommentController.store.url({ ticket: ticket.code }), {
+            preserveScroll: true,
+            onSuccess: () => reply.reset('body'),
+        });
+    };
+
+    const submitStatus = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        statusForm.patch(
+            TicketStatusController.update.url({ ticket: ticket.code }),
+            { preserveScroll: true },
+        );
+    };
+
+    const submitAssignment = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        assignment.transform((data) => ({
+            team_id: data.team_id === 'none' ? '' : data.team_id,
+            assignee_id: data.assignee_id === 'none' ? '' : data.assignee_id,
+        }));
+        assignment.patch(
+            TicketAssignmentController.update.url({ ticket: ticket.code }),
+            { preserveScroll: true },
+        );
+    };
+
+    const submitAttachments = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        attachmentForm.post(
+            TicketAttachmentController.store.url({ ticket: ticket.code }),
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => attachmentForm.reset(),
+            },
+        );
+    };
+
+    const submitParent = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        parentForm.post(
+            TicketParentController.store.url({ ticket: ticket.code }),
+            {
+                preserveScroll: true,
+                onSuccess: () => parentForm.reset(),
+            },
+        );
+    };
+
+    const unlinkParent = () => {
+        router.delete(
+            TicketParentController.destroy.url({ ticket: ticket.code }),
+            { preserveScroll: true },
+        );
+    };
+
+    const deleteTicket = () => {
+        if (
+            !window.confirm(
+                'Hapus tiket ini? Tindakan ini tidak dapat dibatalkan.',
+            )
+        ) {
+            return;
+        }
+
+        router.delete(destroy(ticket.code).url);
+    };
 
     return (
         <>
             <Head title={`${ticket.code} · ${ticket.title}`} />
 
             <div className="mx-auto grid w-full max-w-[1112px] gap-4 pb-10">
-                <header className="grid gap-2 pb-1">
-                    <h1 className="text-[28px] leading-tight font-medium tracking-[-0.02em] md:text-[32px]">
-                        Detail tiket
-                    </h1>
-                    <p className="font-mono text-[15px] leading-[22px] text-muted-foreground">
-                        {ticket.code}
-                        {' · '}
-                        {ticket.title}
-                    </p>
+                <header className="flex flex-wrap items-start justify-between gap-3 pb-1">
+                    <div className="grid gap-2">
+                        <h1 className="text-[28px] leading-tight font-medium tracking-[-0.02em] md:text-[32px]">
+                            Detail tiket
+                        </h1>
+                        <p className="font-mono text-[15px] leading-[22px] text-muted-foreground">
+                            {ticket.code}
+                            {' · '}
+                            {ticket.title}
+                        </p>
+                    </div>
+
+                    {(ticket.permissions.update ||
+                        ticket.permissions.delete) && (
+                        <div className="flex flex-wrap gap-2">
+                            {ticket.permissions.update && (
+                                <Button
+                                    variant="secondary"
+                                    className="h-11 rounded-md px-4"
+                                    asChild
+                                >
+                                    <Link href={edit(ticket.code)}>
+                                        <Pencil
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        Edit tiket
+                                    </Link>
+                                </Button>
+                            )}
+                            {ticket.permissions.delete && (
+                                <Button
+                                    variant="secondary"
+                                    onClick={deleteTicket}
+                                    className="h-11 rounded-md px-4 text-danger"
+                                >
+                                    <Trash2
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    Hapus
+                                </Button>
+                            )}
+                        </div>
+                    )}
                 </header>
 
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_384px] lg:gap-6">
                     <div className="grid gap-4">
                         <section className="rounded-2xl p-6 helpdesk-surface">
-                            <h2 className="text-base leading-5 font-medium">
-                                Percakapan
-                            </h2>
+                            <h2 className={cardHeading}>Percakapan</h2>
 
                             {ticket.comments.length === 0 ? (
                                 <p className="mt-4 text-sm leading-5 text-muted-foreground">
@@ -64,146 +205,138 @@ export default function TicketShow({ ticket }: Props) {
                                 </p>
                             ) : (
                                 <div className="mt-4 grid gap-3">
-                                    {ticket.comments.map(
-                                        (comment, position) => (
-                                            <article
-                                                key={position}
-                                                className={cn(
-                                                    '-mx-2 grid rounded-2xl px-2 py-3',
+                                    {ticket.comments.map((comment) => (
+                                        <article
+                                            key={comment.id}
+                                            className={cn(
+                                                '-mx-2 grid rounded-2xl px-2 py-3',
+                                                comment.internal
+                                                    ? 'bg-warning-bg'
+                                                    : 'bg-subtle',
+                                            )}
+                                        >
+                                            <TicketBadge
+                                                tone={
                                                     comment.internal
-                                                        ? 'bg-warning-bg'
-                                                        : 'bg-subtle',
-                                                )}
+                                                        ? 'warning'
+                                                        : 'info'
+                                                }
+                                                className="justify-self-start"
                                             >
-                                                <TicketBadge
-                                                    tone={
-                                                        comment.internal
-                                                            ? 'warning'
-                                                            : 'info'
-                                                    }
-                                                    className="justify-self-start"
-                                                >
-                                                    {comment.internal
-                                                        ? 'Catatan internal'
-                                                        : 'Komentar publik'}
-                                                </TicketBadge>
-                                                {comment.author && (
-                                                    <p className="mt-3 text-sm leading-5 font-medium">
-                                                        {comment.author}
-                                                    </p>
-                                                )}
-                                                {comment.time && (
-                                                    <p className="text-sm leading-5 text-muted-foreground">
-                                                        {comment.time}
-                                                    </p>
-                                                )}
-                                                <p className="mt-3 text-sm leading-6">
-                                                    {comment.body}
+                                                {comment.internal
+                                                    ? 'Catatan internal'
+                                                    : 'Komentar publik'}
+                                            </TicketBadge>
+                                            {comment.author && (
+                                                <p className="mt-3 text-sm leading-5 font-medium">
+                                                    {comment.author}
                                                 </p>
-                                            </article>
-                                        ),
-                                    )}
+                                            )}
+                                            {comment.time && (
+                                                <p className="text-sm leading-5 text-muted-foreground">
+                                                    {formatDate(comment.time)}
+                                                </p>
+                                            )}
+                                            <p className="mt-3 text-sm leading-6 whitespace-pre-line">
+                                                {comment.body}
+                                            </p>
+                                        </article>
+                                    ))}
                                 </div>
                             )}
 
-                            <Form
-                                {...TicketController.reply.form({
-                                    ticket: ticket.code,
-                                })}
-                                options={{ preserveScroll: true }}
-                                resetOnSuccess={['body']}
+                            <form
+                                onSubmit={submitReply}
                                 className="mt-5 grid gap-4"
                             >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor="visibility"
-                                                className={fieldLabel}
-                                            >
-                                                Jenis balasan
-                                            </Label>
-                                            <Select
-                                                name="visibility"
-                                                defaultValue="public"
-                                            >
-                                                <SelectTrigger
-                                                    id="visibility"
-                                                    className={`${control} w-full max-w-[300px]`}
-                                                >
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="public">
-                                                        Komentar publik
-                                                    </SelectItem>
-                                                    <SelectItem value="internal">
-                                                        Catatan internal
-                                                    </SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <InputError
-                                                message={errors.visibility}
-                                            />
-                                        </div>
-
-                                        <div className="grid gap-1">
-                                            <Label
-                                                htmlFor="body"
-                                                className={fieldLabel}
-                                            >
-                                                Balasan
-                                            </Label>
-                                            <textarea
-                                                id="body"
-                                                name="body"
-                                                rows={1}
-                                                required
-                                                placeholder="Tulis balasan"
-                                                aria-invalid={Boolean(
-                                                    errors.body,
-                                                )}
-                                                className="h-11 w-full resize-none rounded-md border-0 bg-muted px-3 py-3 text-sm leading-5 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                            />
-                                            <InputError message={errors.body} />
-                                        </div>
-
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="h-11 justify-self-end rounded-md px-4"
+                                {ticket.permissions.internalNote && (
+                                    <div className="grid gap-1">
+                                        <Label
+                                            htmlFor="reply-type"
+                                            className={fieldLabel}
                                         >
-                                            Kirim balasan
-                                        </Button>
-                                    </>
+                                            Jenis balasan
+                                        </Label>
+                                        <Select
+                                            value={reply.data.type}
+                                            onValueChange={(value) =>
+                                                reply.setData('type', value)
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="reply-type"
+                                                className={`${control} w-full max-w-[300px]`}
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="public">
+                                                    Komentar publik
+                                                </SelectItem>
+                                                <SelectItem value="internal">
+                                                    Catatan internal
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={reply.errors.type}
+                                        />
+                                    </div>
                                 )}
-                            </Form>
+
+                                <div className="grid gap-1">
+                                    <Label
+                                        htmlFor="reply-body"
+                                        className={fieldLabel}
+                                    >
+                                        Balasan
+                                    </Label>
+                                    <textarea
+                                        id="reply-body"
+                                        value={reply.data.body}
+                                        onChange={(event) =>
+                                            reply.setData(
+                                                'body',
+                                                event.target.value,
+                                            )
+                                        }
+                                        rows={3}
+                                        required
+                                        placeholder="Tulis balasan"
+                                        aria-invalid={Boolean(
+                                            reply.errors.body,
+                                        )}
+                                        className="w-full resize-y rounded-md border-0 bg-muted px-3 py-2.5 text-sm leading-5 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                    />
+                                    <InputError message={reply.errors.body} />
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    disabled={reply.processing}
+                                    className="h-11 justify-self-end rounded-md px-4"
+                                >
+                                    Kirim balasan
+                                </Button>
+                            </form>
                         </section>
 
                         <section className="rounded-2xl p-6 helpdesk-surface">
-                            <h2 className="text-base leading-5 font-medium">
-                                Riwayat dan lampiran
-                            </h2>
+                            <h2 className={cardHeading}>Riwayat</h2>
 
-                            {ticket.history.length === 0 &&
-                            ticket.attachments.length === 0 ? (
+                            {ticket.history.length === 0 ? (
                                 <p className="mt-4 text-sm leading-5 text-muted-foreground">
-                                    Belum ada riwayat atau lampiran.
+                                    Belum ada riwayat pada tiket ini.
                                 </p>
                             ) : (
                                 <ul className="mt-3 grid gap-3 text-sm leading-5">
                                     {ticket.history.map((entry, position) => (
                                         <li key={`history-${position}`}>
                                             <span className="font-mono text-muted-foreground">
-                                                {entry.time}
+                                                {formatDate(entry.time)}
                                             </span>
                                             {' · '}
                                             {entry.text}
-                                        </li>
-                                    ))}
-                                    {ticket.attachments.map((name) => (
-                                        <li key={name} className="text-primary">
-                                            {name}
                                         </li>
                                     ))}
                                 </ul>
@@ -211,24 +344,29 @@ export default function TicketShow({ ticket }: Props) {
                         </section>
                     </div>
 
-                    <aside>
+                    <aside className="grid gap-4">
                         <section className="grid gap-4 rounded-2xl bg-info-bg p-6">
                             <div className="flex items-start justify-between gap-4">
-                                <h2 className="text-base leading-5 font-medium">
-                                    Informasi tiket
-                                </h2>
+                                <h2 className={cardHeading}>Informasi tiket</h2>
                                 <TicketIcon
                                     aria-hidden="true"
                                     className="size-5 shrink-0 text-primary"
                                 />
                             </div>
 
-                            <TicketBadge
-                                tone={statusTone(ticket.status)}
-                                className="justify-self-start"
-                            >
-                                {ticket.status}
-                            </TicketBadge>
+                            <div className="flex flex-wrap gap-2">
+                                <TicketBadge tone={statusTone(ticket.status)}>
+                                    {ticket.status}
+                                </TicketBadge>
+                                <TicketBadge
+                                    tone={priorityTone(ticket.priority)}
+                                >
+                                    {ticket.priority}
+                                </TicketBadge>
+                                <TicketBadge tone={slaTone(ticket.slaLevel)}>
+                                    {ticket.sla}
+                                </TicketBadge>
+                            </div>
 
                             <dl className="grid gap-1.5 text-sm leading-5">
                                 {metadata.map(([label, value]) => (
@@ -242,28 +380,153 @@ export default function TicketShow({ ticket }: Props) {
                                 ))}
                             </dl>
 
-                            <Form
-                                {...TicketController.updateStatus.form({
-                                    ticket: ticket.code,
-                                })}
-                                options={{ preserveScroll: true }}
-                                className="grid gap-3"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
+                            {ticket.fields.length > 0 && (
+                                <dl className="grid gap-1.5 border-t border-current/10 pt-3 text-sm leading-5">
+                                    {ticket.fields.map((field) => (
+                                        <div
+                                            key={field.key}
+                                            className="grid gap-0.5"
+                                        >
+                                            <dt className="text-muted-foreground">
+                                                {field.label}
+                                            </dt>
+                                            <dd className="font-medium whitespace-pre-line">
+                                                {field.value}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+                        </section>
+
+                        {ticket.permissions.assign && (
+                            <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                                <h2 className={cardHeading}>Assignment</h2>
+
+                                <form
+                                    onSubmit={submitAssignment}
+                                    className="grid gap-3"
+                                >
+                                    <div className="grid gap-1">
                                         <Label
-                                            htmlFor="status"
+                                            htmlFor="team_id"
                                             className={fieldLabel}
                                         >
-                                            Ubah status
+                                            Tim
                                         </Label>
                                         <Select
-                                            name="status"
-                                            defaultValue={ticket.status}
+                                            value={assignment.data.team_id}
+                                            onValueChange={(value) =>
+                                                assignment.setData(
+                                                    'team_id',
+                                                    value,
+                                                )
+                                            }
                                         >
                                             <SelectTrigger
-                                                id="status"
-                                                className={`${control} w-full`}
+                                                id="team_id"
+                                                className={control}
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">
+                                                    Belum ditetapkan
+                                                </SelectItem>
+                                                {ticket.teams.map((team) => (
+                                                    <SelectItem
+                                                        key={team.value}
+                                                        value={team.value}
+                                                    >
+                                                        {team.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={assignment.errors.team_id}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-1">
+                                        <Label
+                                            htmlFor="assignee_id"
+                                            className={fieldLabel}
+                                        >
+                                            Assignee
+                                        </Label>
+                                        <Select
+                                            value={assignment.data.assignee_id}
+                                            onValueChange={(value) =>
+                                                assignment.setData(
+                                                    'assignee_id',
+                                                    value,
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="assignee_id"
+                                                className={control}
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">
+                                                    Belum ditugaskan
+                                                </SelectItem>
+                                                {ticket.assignees.map(
+                                                    (assignee) => (
+                                                        <SelectItem
+                                                            key={assignee.value}
+                                                            value={
+                                                                assignee.value
+                                                            }
+                                                        >
+                                                            {assignee.label}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={
+                                                assignment.errors.assignee_id
+                                            }
+                                        />
+                                    </div>
+
+                                    <Button
+                                        type="submit"
+                                        variant="secondary"
+                                        disabled={assignment.processing}
+                                        className="h-11 justify-self-start rounded-md px-4"
+                                    >
+                                        Simpan assignment
+                                    </Button>
+                                </form>
+                            </section>
+                        )}
+
+                        {ticket.permissions.update &&
+                            ticket.statusOptions.length > 0 && (
+                                <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                                    <h2 className={cardHeading}>Ubah status</h2>
+                                    <form
+                                        onSubmit={submitStatus}
+                                        className="grid gap-3"
+                                    >
+                                        <Select
+                                            value={statusForm.data.status_id}
+                                            onValueChange={(value) =>
+                                                statusForm.setData(
+                                                    'status_id',
+                                                    value,
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                aria-label="Status tujuan"
+                                                className={control}
                                             >
                                                 <SelectValue />
                                             </SelectTrigger>
@@ -271,26 +534,218 @@ export default function TicketShow({ ticket }: Props) {
                                                 {ticket.statusOptions.map(
                                                     (option) => (
                                                         <SelectItem
-                                                            key={option}
-                                                            value={option}
+                                                            key={option.value}
+                                                            value={option.value}
                                                         >
-                                                            {option}
+                                                            {option.label}
                                                         </SelectItem>
                                                     ),
                                                 )}
                                             </SelectContent>
                                         </Select>
-                                        <InputError message={errors.status} />
+                                        <InputError
+                                            message={
+                                                statusForm.errors.status_id
+                                            }
+                                        />
                                         <Button
                                             type="submit"
-                                            disabled={processing}
+                                            disabled={statusForm.processing}
                                             className="h-11 justify-self-start rounded-md px-4"
                                         >
                                             Simpan status
                                         </Button>
-                                    </>
-                                )}
-                            </Form>
+                                    </form>
+                                </section>
+                            )}
+
+                        <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                            <h2 className={cardHeading}>Tiket terkait</h2>
+
+                            {ticket.parent === null &&
+                            ticket.children.length === 0 &&
+                            !ticket.permissions.link ? (
+                                <p className="text-sm leading-5 text-muted-foreground">
+                                    Belum ada tiket parent atau child.
+                                </p>
+                            ) : (
+                                <div className="grid gap-3 text-sm leading-5">
+                                    {ticket.parent && (
+                                        <div className="grid gap-1">
+                                            <p className="text-muted-foreground">
+                                                Parent
+                                            </p>
+                                            <div className="flex items-start justify-between gap-2">
+                                                <Link
+                                                    href={show(
+                                                        ticket.parent.code,
+                                                    )}
+                                                    className="text-primary hover:underline"
+                                                >
+                                                    <span className="font-mono">
+                                                        {ticket.parent.code}
+                                                    </span>
+                                                    {' · '}
+                                                    {ticket.parent.title}
+                                                </Link>
+                                                {ticket.permissions.link && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        onClick={unlinkParent}
+                                                        className="h-8 shrink-0 rounded-md px-2 text-xs"
+                                                    >
+                                                        Lepas
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {ticket.children.length > 0 && (
+                                        <div className="grid gap-1">
+                                            <p className="text-muted-foreground">
+                                                Child
+                                            </p>
+                                            <ul className="grid gap-1">
+                                                {ticket.children.map(
+                                                    (child) => (
+                                                        <li key={child.code}>
+                                                            <Link
+                                                                href={show(
+                                                                    child.code,
+                                                                )}
+                                                                className="text-primary hover:underline"
+                                                            >
+                                                                <span className="font-mono">
+                                                                    {child.code}
+                                                                </span>
+                                                                {' · '}
+                                                                {child.title}
+                                                            </Link>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {ticket.permissions.link && (
+                                <form
+                                    onSubmit={submitParent}
+                                    className="grid gap-2"
+                                >
+                                    <Label
+                                        htmlFor="parent_code"
+                                        className={fieldLabel}
+                                    >
+                                        Kode tiket parent
+                                    </Label>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Input
+                                            id="parent_code"
+                                            value={parentForm.data.parent_code}
+                                            onChange={(event) =>
+                                                parentForm.setData(
+                                                    'parent_code',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="FAC-0001"
+                                            className="h-11 w-full rounded-md font-mono text-sm md:max-w-[220px]"
+                                        />
+                                        <Button
+                                            type="submit"
+                                            variant="secondary"
+                                            disabled={parentForm.processing}
+                                            className="h-11 rounded-md px-4"
+                                        >
+                                            Tautkan
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        message={parentForm.errors.parent_code}
+                                    />
+                                </form>
+                            )}
+                        </section>
+
+                        <section className="grid gap-3 rounded-2xl p-6 helpdesk-surface">
+                            <h2 className={cardHeading}>Lampiran</h2>
+
+                            {ticket.attachments.length === 0 ? (
+                                <p className="text-sm leading-5 text-muted-foreground">
+                                    Belum ada lampiran.
+                                </p>
+                            ) : (
+                                <ul className="grid gap-2 text-sm leading-5">
+                                    {ticket.attachments.map((attachment) => (
+                                        <li key={attachment.id}>
+                                            <a
+                                                href={attachment.url}
+                                                className="inline-flex items-center gap-2 text-primary hover:underline"
+                                            >
+                                                <Paperclip
+                                                    aria-hidden="true"
+                                                    className="size-4 shrink-0"
+                                                />
+                                                {attachment.name}
+                                            </a>
+                                            <span className="ml-6 text-muted-foreground">
+                                                {attachment.size}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            <form
+                                onSubmit={submitAttachments}
+                                className="grid gap-2"
+                            >
+                                <Label
+                                    htmlFor="attachments"
+                                    className={fieldLabel}
+                                >
+                                    Tambah lampiran
+                                </Label>
+                                <Input
+                                    id="attachments"
+                                    type="file"
+                                    multiple
+                                    accept=".png,.jpg,.jpeg,.pdf,.txt,.log"
+                                    onChange={(event) =>
+                                        attachmentForm.setData(
+                                            'attachments',
+                                            Array.from(
+                                                event.target.files ?? [],
+                                            ),
+                                        )
+                                    }
+                                    className="h-11 rounded-md pt-2.5 text-sm"
+                                />
+                                <p className="text-sm leading-5 text-muted-foreground">
+                                    PNG, JPG, PDF, TXT, atau LOG. Maksimal 5 MB
+                                    per berkas, sampai 5 berkas.
+                                </p>
+                                <InputError
+                                    message={attachmentForm.errors.attachments}
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    disabled={
+                                        attachmentForm.processing ||
+                                        attachmentForm.data.attachments
+                                            .length === 0
+                                    }
+                                    className="h-11 justify-self-start rounded-md px-4"
+                                >
+                                    Unggah lampiran
+                                </Button>
+                            </form>
                         </section>
                     </aside>
                 </div>

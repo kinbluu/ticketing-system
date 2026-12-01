@@ -1,0 +1,356 @@
+import { Link, useForm } from '@inertiajs/react';
+import { type FormEvent, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { index, store, update } from '@/routes/tickets';
+import type {
+    TicketField,
+    TicketPriorityOption,
+    TicketTypeOption,
+} from '@/types/tickets';
+
+type TicketFormData = {
+    ticket_type_id: string;
+    title: string;
+    description: string;
+    priority: string;
+    due_at: string;
+    data: Record<string, string>;
+    attachments: File[];
+};
+
+type EditTicket = {
+    code: string;
+    title: string;
+    description: string;
+    type: string;
+    status: string;
+    priority: string;
+    dueAt: string | null;
+    data: Record<string, string>;
+    fields: TicketField[];
+};
+
+type Props = {
+    priorities: TicketPriorityOption[];
+    types?: TicketTypeOption[];
+    ticket?: EditTicket;
+};
+
+const inputControl = 'h-11 w-full rounded-md text-sm shadow-none';
+
+const selectControl = 'h-11 w-full rounded-md bg-card px-3 text-sm shadow-none';
+
+const fieldLabel = 'text-sm leading-5 font-normal text-muted-foreground';
+
+export function TicketForm({ priorities, types = [], ticket }: Props) {
+    const isEdit = ticket !== undefined;
+    const [typeId, setTypeId] = useState(
+        isEdit ? '' : String(types[0]?.id ?? ''),
+    );
+    const fields = isEdit
+        ? ticket.fields
+        : (types.find((type) => String(type.id) === typeId)?.fields ?? []);
+
+    const form = useForm<TicketFormData>({
+        ticket_type_id: typeId,
+        title: ticket?.title ?? '',
+        description: ticket?.description ?? '',
+        priority: ticket?.priority ?? 'medium',
+        due_at: ticket?.dueAt ?? '',
+        data: ticket?.data ?? {},
+        attachments: [],
+    });
+
+    const errors = form.errors as Record<string, string>;
+
+    const changeType = (value: string) => {
+        setTypeId(value);
+        form.setData('ticket_type_id', value);
+        form.setData('data', {});
+    };
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (isEdit) {
+            form.patch(update(ticket.code).url, { preserveScroll: true });
+
+            return;
+        }
+
+        form.post(store().url, { forceFormData: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-5">
+            {isEdit ? (
+                <div className="grid gap-1 text-sm leading-5">
+                    <p className="text-muted-foreground">Jenis tiket</p>
+                    <p className="font-medium">
+                        {ticket.type}
+                        {' · '}
+                        {ticket.status}
+                    </p>
+                </div>
+            ) : (
+                <div className="grid gap-1">
+                    <Label htmlFor="ticket_type_id" className={fieldLabel}>
+                        Jenis tiket
+                    </Label>
+                    <Select value={typeId} onValueChange={changeType}>
+                        <SelectTrigger
+                            id="ticket_type_id"
+                            className={selectControl}
+                        >
+                            <SelectValue placeholder="Pilih jenis tiket" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {types.map((type) => (
+                                <SelectItem
+                                    key={type.id}
+                                    value={String(type.id)}
+                                >
+                                    {type.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError message={errors.ticket_type_id} />
+                </div>
+            )}
+
+            <div className="grid gap-1">
+                <Label htmlFor="title" className={fieldLabel}>
+                    Judul
+                </Label>
+                <Input
+                    id="title"
+                    value={form.data.title}
+                    onChange={(event) =>
+                        form.setData('title', event.target.value)
+                    }
+                    placeholder="Ringkas masalah dalam satu baris"
+                    required
+                    className={inputControl}
+                />
+                <InputError message={errors.title} />
+            </div>
+
+            <div className="grid gap-1">
+                <Label htmlFor="description" className={fieldLabel}>
+                    Deskripsi
+                </Label>
+                <textarea
+                    id="description"
+                    value={form.data.description}
+                    onChange={(event) =>
+                        form.setData('description', event.target.value)
+                    }
+                    rows={5}
+                    required
+                    placeholder="Ceritakan apa yang terjadi dan apa yang sudah dicoba"
+                    className="w-full rounded-md border-0 bg-muted px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                />
+                <InputError message={errors.description} />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-1">
+                    <Label htmlFor="priority" className={fieldLabel}>
+                        Prioritas
+                    </Label>
+                    <Select
+                        value={form.data.priority}
+                        onValueChange={(value) =>
+                            form.setData('priority', value)
+                        }
+                    >
+                        <SelectTrigger id="priority" className={selectControl}>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {priorities.map((priority) => (
+                                <SelectItem
+                                    key={priority.value}
+                                    value={priority.value}
+                                >
+                                    {priority.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <InputError message={errors.priority} />
+                </div>
+
+                <div className="grid gap-1">
+                    <Label htmlFor="due_at" className={fieldLabel}>
+                        Tenggat
+                    </Label>
+                    <Input
+                        id="due_at"
+                        type="datetime-local"
+                        value={form.data.due_at}
+                        onChange={(event) =>
+                            form.setData('due_at', event.target.value)
+                        }
+                        className={inputControl}
+                    />
+                    <InputError message={errors.due_at} />
+                </div>
+            </div>
+
+            {fields.length > 0 && (
+                <fieldset className="grid gap-4">
+                    <legend className="text-sm leading-5 font-medium">
+                        Detail {isEdit ? ticket.type : 'jenis tiket'}
+                    </legend>
+
+                    {fields.map((field) => {
+                        const value = form.data.data[field.key] ?? '';
+                        const error = errors[`data.${field.key}`];
+
+                        return (
+                            <div key={field.key} className="grid gap-1">
+                                <Label
+                                    htmlFor={`field-${field.key}`}
+                                    className={fieldLabel}
+                                >
+                                    {field.label}
+                                    {field.required && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="text-danger"
+                                        >
+                                            {' *'}
+                                        </span>
+                                    )}
+                                </Label>
+
+                                {field.inputType === 'select' ? (
+                                    <Select
+                                        value={value}
+                                        onValueChange={(next) =>
+                                            form.setData(
+                                                `data.${field.key}`,
+                                                next,
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id={`field-${field.key}`}
+                                            className={selectControl}
+                                            aria-required={field.required}
+                                        >
+                                            <SelectValue placeholder="Pilih nilai" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {field.options.map((option) => (
+                                                <SelectItem
+                                                    key={option}
+                                                    value={option}
+                                                >
+                                                    {option}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                ) : field.inputType === 'textarea' ? (
+                                    <textarea
+                                        id={`field-${field.key}`}
+                                        value={value}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                `data.${field.key}`,
+                                                event.target.value,
+                                            )
+                                        }
+                                        rows={4}
+                                        required={field.required}
+                                        aria-invalid={Boolean(error)}
+                                        className="w-full rounded-md border-0 bg-muted px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                    />
+                                ) : (
+                                    <Input
+                                        id={`field-${field.key}`}
+                                        type={
+                                            field.inputType === 'number'
+                                                ? 'number'
+                                                : field.inputType === 'date'
+                                                  ? 'date'
+                                                  : 'text'
+                                        }
+                                        value={value}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                `data.${field.key}`,
+                                                event.target.value,
+                                            )
+                                        }
+                                        required={field.required}
+                                        aria-invalid={Boolean(error)}
+                                        className={inputControl}
+                                    />
+                                )}
+
+                                <InputError message={error} />
+                            </div>
+                        );
+                    })}
+                </fieldset>
+            )}
+
+            {!isEdit && (
+                <div className="grid gap-1">
+                    <Label htmlFor="attachments" className={fieldLabel}>
+                        Lampiran
+                    </Label>
+                    <Input
+                        id="attachments"
+                        type="file"
+                        multiple
+                        accept=".png,.jpg,.jpeg,.pdf,.txt,.log"
+                        onChange={(event) =>
+                            form.setData(
+                                'attachments',
+                                Array.from(event.target.files ?? []),
+                            )
+                        }
+                        className="h-11 rounded-md pt-2.5 text-sm"
+                    />
+                    <p className="text-sm leading-5 text-muted-foreground">
+                        PNG, JPG, PDF, TXT, atau LOG. Maksimal 5 MB per berkas,
+                        sampai 5 berkas.
+                    </p>
+                    <InputError message={errors.attachments} />
+                </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-3">
+                <Link
+                    href={index()}
+                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                    Batal
+                </Link>
+                <Button
+                    type="submit"
+                    disabled={form.processing}
+                    className="h-11 rounded-md px-4"
+                >
+                    {isEdit ? 'Simpan perubahan' : 'Kirim tiket'}
+                </Button>
+            </div>
+        </form>
+    );
+}

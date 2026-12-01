@@ -1,6 +1,6 @@
 # Roadmap dan review per fase
 
-Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 siap ditinjau. Fase 1 sedang berjalan: skema siap ditinjau.
+Kerjakan fase secara berurutan. Di akhir setiap fase, catat hasil verifikasi, keputusan desain, dan asumsi. Selalu jalankan tes dengan `php artisan test --compact --parallel`. Berhenti untuk review pengguna sebelum memulai fase berikutnya. Fase 0 dan fase 1 selesai. Fase 2 siap ditinjau.
 
 | Fase | Cakupan | Syarat siap ditinjau |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Status, prioritas, dan SLA memakai pasangan warna semantik. Label yang sama selalu memakai warna yang sama, sehingga prioritas "Tinggi" tidak berganti warna mengikuti tenggat seperti pada prototipe.
 - Verifikasi: 11 tes Pest baru untuk daftar, filter, paginasi, cakupan tiket sendiri, detail, balasan, perubahan status, dan validasi lulus bersama suite parallel. `npm run types:check`, `npm run build`, dan `npm run check` pada berkas yang berubah lulus, begitu juga `vendor/bin/pint --dirty`.
 - Diperiksa di Chromium pada 1440 px dan 402 px, tema terang dan gelap: filter dan paginasi memakai query string server, balasan tersimpan, perubahan status menambah riwayat, dan keadaan kosong tampil saat filter tidak menemukan hasil.
-- Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain.
+- Belum dikerjakan: tombol **Buat tiket** dan **Kanban**, notifikasi pada top bar, tombol **Edit tiket** dan lampiran yang dapat diunduh, serta pemuatan font antarmuka dan JetBrains Mono dari desain. Tombol **Buat tiket**, **Edit tiket**, dan lampiran sudah dikerjakan pada review fase 2 di bawah; **Kanban**, notifikasi, dan font masih terbuka.
 
 ## Grafik dan skill TanStack
 
@@ -63,6 +63,19 @@ PRD ditempatkan di `01-overview.md` dan kriteria penerimaannya di `02-requiremen
 - Palet `--ts-chart-*` dan permukaan `--ts-chart-tooltip-*` dipetakan ke token di `resources/css/app.css` (kelas `.helpdesk-chart`), sehingga warna dan tooltip ikut tema terang dan gelap.
 - Skill TanStack dipasang dengan `@tanstack/intent`: `intent.skills` di `package.json` membatasi ke `@tanstack/charts`, dan blok panduan ada di `AGENTS.md`. Muat dengan `npm exec --no -- intent load @tanstack/charts#<skill>`.
 - Verifikasi: build, `types:check`, `vp check` pada berkas yang berubah, serta SSR dev tanpa `Hydration failed` baru; tema terang dan gelap diperiksa di Chromium.
+
+## Review core tiket fase 2
+
+- Model, relasi, factory, dan seeder fase 1 dilengkapi untuk `Division`, `Team`, `TicketType`, `TicketTypeField`, `Status`, `StatusTransition`, `TicketTypeApprovalStep`, `Ticket`, `TicketComment`, `TicketApproval`, `TicketPurchaseItem`, `Asset`, `AssetCategory`, `Location`, `AssetHistory`, dan `SlaTarget`. `TicketTypeSeeder` mengisi tiga jenis dengan status, transisi, field, dan tim default dari [Alur kerja](03-workflows.md).
+- Tiket bersumber dari database: kode per jenis (`BUG-0001`, `FAC-0001`, `PUR-0001`), status awal, tim default, field dinamis di `tickets.data`, assignment manual, transisi yang divalidasi `status_transitions`, komentar publik dan catatan internal, lampiran privat lewat `spatie/laravel-medialibrary`, tautan parent/child, serta timeline dari `spatie/laravel-activitylog`.
+- Halaman `tickets/index`, `tickets/mine`, `tickets/create`, `tickets/edit`, dan `tickets/show` memakai data server. Tabel memakai `@tanstack/react-table` v9 dengan pengurutan, filter, dan paginasi server; query string menyimpan `search`, `status`, `priority`, `team`, `type`, `sort`, `direction`, dan `page`.
+- Cakupan akses sementara: admin melihat semua tiket; agent melihat tiket timnya dan tiket yang ia ajukan; approver melihat tiket yang ia ajukan dan tiket dengan langkah approval miliknya; requester hanya tiket sendiri. Edit, hapus, assignment, transisi, dan tautan hanya untuk admin dan agent tim. Requester hanya menerima komentar publik.
+- Catatan internal tidak termuat untuk requester: komentar disaring di server dan entri timeline catatan internal disembunyikan. Tiket parent/child juga disaring dengan izin baca yang sama.
+- Lampiran menerima PNG, JPG, PDF, TXT, dan LOG, maksimal 5 MB per berkas dan 5 berkas per unggahan, disimpan di disk `local` dan diunduh lewat route berizin.
+- Verifikasi: `php artisan test --compact --parallel` lulus 58 tes dengan 441 asersi (2 tes two-factor tetap dilewati karena fitur Fortify tidak aktif), `vendor/bin/pint --dirty`, `composer run types:check` tanpa error, `npm run types:check`, `vp check` pada berkas yang berubah, dan `npm run build` lulus.
+- Diperiksa di Chromium pada 1440 px dan 402 px: daftar kosong dan terisi, pengurutan lewat header, pembuatan tiket Bug dan Sarana dengan field dinamis, balasan publik, perubahan status `Open → In Progress`, assignment, unggah dan unduh lampiran, tautan parent/child, serta requester yang ditolak saat membuka tiket tim lain (403) dan tidak melihat aksi staf.
+- Asumsi yang menunggu review: status `Reopened` belum di-seed karena asal dan tujuannya belum disepakati; ukuran halaman masih 3; requester belum boleh mengedit atau menghapus tiketnya sendiri; pembuat tiket masih dapat mengisi prioritas dan tenggat; lampiran belum punya aturan visibilitas terpisah; field Sarana memakai input teks sampai modul aset fase 3.
+- Belum dikerjakan pada fase ini: penegakan approval dan item Purchase (fase 5), notifikasi, SLA, dan audit formal (fase 6), Kanban, serta integrasi dashboard (fase 7).
 
 ## Pertanyaan terbuka
 

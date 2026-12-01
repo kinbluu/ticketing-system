@@ -2,11 +2,19 @@ export type TicketTone = 'info' | 'success' | 'warning' | 'danger' | 'muted';
 
 export type SlaLevel = 'overdue' | 'soon' | 'calm';
 
+export type TicketSortColumn =
+    | 'code'
+    | 'title'
+    | 'status'
+    | 'priority'
+    | 'due_at'
+    | 'created_at';
+
 export type TicketRow = {
     code: string;
     title: string;
     type: string;
-    team: string;
+    team: string | null;
     assignee: string | null;
     status: string;
     priority: string;
@@ -14,17 +22,24 @@ export type TicketRow = {
     slaLevel: SlaLevel;
 };
 
+export type TicketFilterOption = {
+    value: string;
+    label: string;
+};
+
 export type TicketFilters = {
     search: string;
     status: string;
     priority: string;
     team: string;
+    type: string;
 };
 
 export type TicketFilterOptions = {
     statuses: string[];
-    priorities: string[];
-    teams: string[];
+    priorities: TicketFilterOption[];
+    teams: TicketFilterOption[];
+    types: TicketFilterOption[];
 };
 
 export type TicketPagination = {
@@ -36,6 +51,7 @@ export type TicketPagination = {
 };
 
 export type TicketComment = {
+    id: number;
     internal: boolean;
     author: string | null;
     time: string | null;
@@ -47,11 +63,66 @@ export type TicketHistoryEntry = {
     text: string;
 };
 
-export type TicketDetail = TicketRow & {
+export type TicketAttachment = {
+    id: number;
+    name: string;
+    size: string;
+    url: string;
+};
+
+export type TicketRelated = {
+    code: string;
+    title: string;
+    status: string;
     type: string;
+};
+
+export type TicketField = {
+    key: string;
+    label: string;
+    inputType: string;
+    required: boolean;
+    options: string[];
+};
+
+export type TicketFieldValue = {
+    key: string;
+    label: string;
+    value: string;
+};
+
+export type TicketPermissions = {
+    update: boolean;
+    delete: boolean;
+    assign: boolean;
+    internalNote: boolean;
+    link: boolean;
+};
+
+export type TicketDetail = TicketRow & {
+    description: string;
     requester: string;
+    teamId: number | null;
+    assigneeId: number | null;
+    statusId: number;
+    dueAt: string | null;
+    createdAt: string | null;
+    fields: TicketFieldValue[];
     comments: TicketComment[];
     history: TicketHistoryEntry[];
-    attachments: string[];
-    statusOptions: string[];
+    attachments: TicketAttachment[];
+    parent: TicketRelated | null;
+    children: TicketRelated[];
+    statusOptions: TicketFilterOption[];
+    permissions: TicketPermissions;
+    teams: TicketFilterOption[];
+    assignees: TicketFilterOption[];
 };
+
+export type TicketTypeOption = {
+    id: number;
+    name: string;
+    fields: TicketField[];
+};
+
+export type TicketPriorityOption = TicketFilterOption;

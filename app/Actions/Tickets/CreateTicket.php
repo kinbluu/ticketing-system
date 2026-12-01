@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Actions\Tickets;
+
+use App\Enums\TicketPriority;
+use App\Models\Ticket;
+use App\Models\TicketType;
+use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class CreateTicket
+{
+    /**
+     * @param  array{title: string, description: string, priority: TicketPriority, due_at: CarbonInterface|null, data: array<string, mixed>}  $attributes
+     * @param  array<int, UploadedFile>  $attachments
+     */
+    public function handle(User $requester, TicketType $type, array $attributes, array $attachments = []): Ticket
+    {
+        return DB::transaction(function () use ($requester, $type, $attributes, $attachments): Ticket {
+            $type = TicketType::query()->lockForUpdate()->findOrFail($type->id);
+            $status = $type->initialStatus();
+
+            if ($status === null) {
+                throw ValidationException::withMessages([
+                    'ticket_type_id' => 'Ticket Type ini belum memiliki status awal.',
+                ]);
+            }
+
+            $ticket = Ticket::query()->create([
+                'code' => $this->nextCode($type),
+                'ticket_type_id' => $type->id,
+                'requester_id' => $requester->id,
+                'team_id' => $type->default_team_id,
+                'status_id' => $status->id,
+                'title' => $attributes['title'],
+                'description' => $attributes['description'],
+                'priority' => $attributes['priority'],
+                'due_at' => $attributes['due_at'],
+                'data' => $attributes['data'] === [] ? null : $attributes['data'],
+            ]);
+
+            foreach ($attachments as $file) {
+                $ticket->addMedia($file)
+                    ->usingFileName($file->getClientOriginalName())
+                    ->toMediaCollection('attachments', 'local');
+            }
+
+            activity()
+                ->performedOn($ticket)
+                ->causedBy($requester)
+                ->withProperties(['status' => $status->name])
+                ->log('Tiket dibuat dengan status '.$status->name);
+
+            return $ticket;
+        });
+    }
+
+    private function nextCode(TicketType $type): string
+    {
+        $prefix = $type->code_prefix.'-';
+
+        $codes = Ticket::query()
+            ->where('ticket_type_id', $type->id)
+            ->where('code', 'like', $prefix.'%')
+            ->pluck('code');
+
+        $highest = 0;
+
+        foreach ($codes as $code) {
+            $highest = max($highest, (int) substr((string) $code, strlen($prefix)));
+        }
+
+        return $prefix.str_pad((string) ($highest + 1), 4, '0', STR_PAD_LEFT);
+    }
+}

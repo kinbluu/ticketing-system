@@ -35,6 +35,7 @@ Peran awal disimpan pada `users.role`. Laravel Policies mengevaluasi peran beser
 - Gunakan izin baca yang sama pada detail, aset atau tiket yang ditautkan, lampiran, lookup combobox dan QR, data Inertia, serta konten notifikasi. Setiap tautan tetap memeriksa izin objek tujuan.
 - Saring catatan internal dan aktivitas terkait di server sebelum membentuk props, timeline, atau notifikasi untuk requester. Tombol yang tampil di UI mengikuti aksi yang diberikan server.
 - Approval memverifikasi approver dan langkah aktif. Role approver saja belum memenuhi penugasan untuk tiket tertentu.
+- Aturan sementara fase 2 untuk edit, hapus, assignment, transisi, tautan, dan lampiran dicatat pada `D-20` dan menunggu review.
 
 ## Akun demo
 
