@@ -5,7 +5,7 @@ import { scaleBand } from '@tanstack/charts/scales/band';
 import { scaleLinear } from '@tanstack/charts/scales/linear';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { CalendarDays, CircleAlert, CircleCheck, Clock } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ChartSurface } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
@@ -88,6 +88,11 @@ export default function Dashboard({
     const today = todayFormatter.format(new Date());
     const overdueShare = percentOf(stats.overdue, stats.open);
     const resolvedShare = percentOf(stats.resolved, stats.total);
+    const [chartReady, setChartReady] = useState(false);
+
+    useEffect(() => {
+        setChartReady(true);
+    }, []);
 
     const trendChart = useMemo(
         () =>
@@ -185,14 +190,21 @@ export default function Dashboard({
                                 Belum ada tiket dalam cakupanmu.
                             </p>
                         ) : (
-                            <div className="min-h-[220px] flex-1">
-                                <ChartSurface
-                                    definition={trendChart}
-                                    ariaLabel="Tiket masuk dan selesai per hari selama tujuh hari terakhir"
-                                    height={220}
-                                    initialWidth={600}
-                                    className="!h-full"
-                                />
+                            <div className="min-h-[220px] flex-1 [contain:size]">
+                                {chartReady ? (
+                                    <ChartSurface
+                                        definition={trendChart}
+                                        ariaLabel="Tiket masuk dan selesai per hari selama tujuh hari terakhir"
+                                        height={220}
+                                        initialWidth={600}
+                                        className="!h-full"
+                                    />
+                                ) : (
+                                    <div
+                                        aria-hidden="true"
+                                        className="h-full w-full rounded-2xl bg-subtle motion-safe:animate-pulse"
+                                    />
+                                )}
                             </div>
                         )}
                     </section>
