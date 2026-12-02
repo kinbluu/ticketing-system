@@ -73,6 +73,10 @@
     --color-warning-bg: var(--warning-bg);
     --color-danger: var(--danger);
     --color-danger-bg: var(--danger-bg);
+
+    --color-anchor: var(--anchor);
+    --color-on-anchor: var(--on-anchor);
+    --color-anchor-muted: var(--anchor-muted);
 }
 
 :root {
@@ -124,6 +128,9 @@
     --warning-bg: #fef3c7;
     --danger: #be123c;
     --danger-bg: #ffe4e6;
+    --anchor: #171738;
+    --on-anchor: #f1f5f9;
+    --anchor-muted: #c7d2fe;
 }
 
 .dark {
@@ -161,6 +168,7 @@
     --warning-bg: #392b17;
     --danger: #fda4af;
     --danger-bg: #3d202d;
+    --anchor: #1b1f36;
 }
 
 @layer components {
